@@ -49,6 +49,7 @@ Commits to upstream files that upstream does not have yet.
 | `e94fadaf` | see PR | feat(baby): add a per-baby Toddler Mode that hides infant tiles | [#323](https://github.com/Oak-and-Sprout/sprout-track/pull/323) | carried |
 | `97b4aaa1` | see PR | feat(potty): add a potty log for potty training and EC | [#324](https://github.com/Oak-and-Sprout/sprout-track/pull/324) | carried |
 | `b08291f8` | see PR | feat(feeds): link a bottle top-up to its nursing session | [#325](https://github.com/Oak-and-Sprout/sprout-track/pull/325) | carried |
+| `c71cd8c3` | see PR | feat(hooks): potty log in the webhook API (stacked on #324) | [#327](https://github.com/Oak-and-Sprout/sprout-track/pull/327) | carried |
 | `06a4cfd5` | see branch | Unreleased upstream `oct-2026-rc2` (week-start setting), base of the PRs above | in `oct-2026-rc2` | carried |
 | `913cd023` (merge) | Dockerfile, docker-startup.sh, app/api/auth + utils, prisma (2 migrations), st-guardian | Simkimdm image size (#282), rootless (#175) and security hardening, reviewed and fixed. Not upstreamed. | none yet | carried |
 | `5f9e36ca` | `src/localization/translations/*.json` | 45 strings used in code but missing from en.json, all 13 languages | none yet | carried |
