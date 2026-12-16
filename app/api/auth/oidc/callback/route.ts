@@ -4,11 +4,11 @@ import { getClientInfo } from '../../../utils/api-logger';
 import { checkIpLockout, recordFailedAttempt } from '../../../utils/ip-lockout';
 import {
   getOidcConfig, discoverOidc, exchangeCode, verifyIdToken, resolveIdentity, verifyOidcPayload, signOidcPayload,
-  safeEqual, ssoReturnUrl, randomToken,
+  safeEqual, ssoReturnUrl, randomToken, appReturnUrl,
   OIDC_FLOW_COOKIE, OIDC_HANDOFF_COOKIE, OIDC_COOKIE_PATH, OIDC_HANDOFF_TTL,
 } from '../../../utils/oidc';
 
-interface FlowState { state: string; nonce: string; verifier: string; slug: string }
+interface FlowState { state: string; nonce: string; verifier: string; slug: string; appChallenge?: string }
 
 // GET /api/auth/oidc/callback — the IdP's redirect target. Verifies state, swaps the
 // code (with the PKCE verifier) for an ID token, verifies it, and hands the verified
@@ -28,7 +28,8 @@ export async function GET(req: NextRequest) {
   };
 
   try {
-    if ((await checkIpLockout(ip)).locked) return done(ssoReturnUrl(cfg.appUrl, flow?.slug, 'locked'));
+    const back = (result: 'ok' | 'error' | 'locked') => done(ssoReturnUrl(cfg.appUrl, flow?.slug, result));
+    if ((await checkIpLockout(ip)).locked) return flow?.appChallenge ? done(appReturnUrl({ error: 'locked' })) : back('locked');
 
     const params = req.nextUrl.searchParams;
     const code = params.get('code');
@@ -42,7 +43,11 @@ export async function GET(req: NextRequest) {
     const identity = await resolveIdentity(cfg, discovery, claims, accessToken);
     if (!identity) throw new Error(`OIDC callback: claim '${cfg.claim}' missing from ID token and userinfo`);
 
-    const res = done(ssoReturnUrl(cfg.appUrl, flow.slug, 'ok'));
+    if (flow.appChallenge) {
+      const code = signOidcPayload('appcode', { identity, slug: flow.slug, jti: randomToken(), challenge: flow.appChallenge }, OIDC_HANDOFF_TTL, secret);
+      return done(appReturnUrl({ code }));
+    }
+    const res = back('ok');
     res.cookies.set(OIDC_HANDOFF_COOKIE, signOidcPayload('handoff', { identity, slug: flow.slug, jti: randomToken() }, OIDC_HANDOFF_TTL, secret), {
       httpOnly: true,
       secure: cfg.secureCookie,
@@ -54,6 +59,6 @@ export async function GET(req: NextRequest) {
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
     await recordFailedAttempt(ip);
-    return done(ssoReturnUrl(cfg.appUrl, flow?.slug, 'error'));
+    return done(flow?.appChallenge ? appReturnUrl({ error: 'error' }) : ssoReturnUrl(cfg.appUrl, flow?.slug, 'error'));
   }
 }

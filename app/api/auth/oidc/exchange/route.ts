@@ -5,15 +5,17 @@ import { getJwtSecret } from '../../../utils/auth';
 import { getClientInfo } from '../../../utils/api-logger';
 import { checkIpLockout, recordFailedAttempt, resetFailedAttempts } from '../../../utils/ip-lockout';
 import { issueCaretakerSession, resolveCaretakerAuthType } from '../../../utils/caretaker-session';
-import { getOidcConfig, verifyOidcPayload, OIDC_HANDOFF_COOKIE, OIDC_COOKIE_PATH, OIDC_HANDOFF_TTL } from '../../../utils/oidc';
+import { getOidcConfig, verifyOidcPayload, pkceMatches, OIDC_HANDOFF_COOKIE, OIDC_COOKIE_PATH, OIDC_HANDOFF_TTL } from '../../../utils/oidc';
 
 interface Handoff { identity: string; slug: string; jti: string }
+interface AppCode extends Handoff { challenge: string }
 
 const HANDOFF_KIND = 'oidc_handoff';
 
 // POST /api/auth/oidc/exchange — swaps the single-use handoff cookie set by the
-// callback for the same session the PIN login issues, if an active caretaker of
-// that family is linked to the identity.
+// callback (browser), or the native shell's `{ code, verifier }` body, for the same
+// session the PIN login issues, if an active caretaker of that family is linked to
+// the identity.
 export async function POST(req: NextRequest) {
   const cfg = getOidcConfig();
   if (!cfg) return NextResponse.json({ success: false, error: 'Not found' }, { status: 404 });
@@ -32,7 +34,14 @@ export async function POST(req: NextRequest) {
       return reject(429, `You have been locked out due to too many failed attempts. Please try again in ${Math.ceil(remainingTime / 60000)} minutes.`);
     }
 
-    const handoff = verifyOidcPayload<Handoff>('handoff', req.cookies.get(OIDC_HANDOFF_COOKIE)?.value, getJwtSecret());
+    const body = req.headers.get('content-type')?.includes('application/json') ? await req.json().catch(() => null) : null;
+    let handoff: Handoff | null;
+    if (body?.code) {
+      const app = verifyOidcPayload<AppCode>('appcode', String(body.code), getJwtSecret());
+      handoff = app && pkceMatches(body.verifier, app.challenge) ? app : null;
+    } else {
+      handoff = verifyOidcPayload<Handoff>('handoff', req.cookies.get(OIDC_HANDOFF_COOKIE)?.value, getJwtSecret());
+    }
     if (!handoff?.jti || !handoff.identity || !handoff.slug) return reject(401, 'Single sign-on failed');
 
     // Single use: the unique (kind, key) index makes a replayed handoff fail here.

@@ -81,7 +81,7 @@ export function safeEqual(a: unknown, b: unknown): boolean {
 
 // Short-lived HS256 tokens for our own cookies. The '-oidc' secret suffix and the
 // per-kind audience keep them from being confused with session or refresh tokens.
-type OidcTokenKind = 'flow' | 'handoff';
+type OidcTokenKind = 'flow' | 'handoff' | 'appcode';
 
 export function signOidcPayload(kind: OidcTokenKind, payload: object, ttlSeconds: number, secret: string): string {
   return jwt.sign(payload, `${secret}-oidc`, { algorithm: 'HS256', audience: `sprout-oidc-${kind}`, expiresIn: ttlSeconds });
@@ -125,6 +125,25 @@ export type SsoResult = 'ok' | 'error' | 'locked';
 export function ssoReturnUrl(appUrl: string, slug: string | undefined | null, result: SsoResult): string {
   const path = slug && validateSlug(slug).isValid ? `/${slug}` : '/';
   return `${appUrl}${path}#sso=${result}`;
+}
+
+// Native app (RFC 8252): the shell opens the flow in the system browser with its own
+// PKCE challenge, and gets a single-use code back on its custom scheme. Only the
+// holder of the matching verifier can exchange it.
+export const APP_RETURN_URL = 'sprouttrack://sso';
+
+export const isPkceChallenge = (value: unknown): value is string =>
+  typeof value === 'string' && /^[A-Za-z0-9_-]{43}$/.test(value);
+
+export function pkceMatches(verifier: unknown, challenge: string): boolean {
+  return typeof verifier === 'string' && safeEqual(createHash('sha256').update(verifier).digest('base64url'), challenge);
+}
+
+export function appReturnUrl(result: { code: string } | { error: 'error' | 'locked' }): string {
+  const url = new URL(APP_RETURN_URL);
+  if ('code' in result) url.searchParams.set('code', result.code);
+  else url.searchParams.set('error', result.error);
+  return url.toString();
 }
 
 // ---- IdP calls ------------------------------------------------------------

@@ -336,3 +336,60 @@ describe('POST /api/auth/oidc/exchange', () => {
     expect((await exchange(forged)).status).toBe(401);
   });
 });
+
+// Native app (RFC 8252): the shell runs the flow in the system browser and gets a
+// single-use code back on its custom scheme, bound to its own PKCE verifier.
+describe('native app flow', () => {
+  const appVerifier = 'v'.repeat(43);
+  const appChallenge = createHash('sha256').update(appVerifier).digest('base64url');
+
+  async function appCallback(claims: (nonce: string) => Record<string, unknown>) {
+    const start = await startGET(new NextRequest(`${APP}/api/auth/oidc/start?family=${SLUG}&app=${appChallenge}`));
+    const location = new URL(start.headers.get('location')!);
+    const flow = cookieFrom(start, 'oidc_flow')!;
+    stubIdp(() => idTokenWith(claims(location.searchParams.get('nonce')!)));
+    return callback(`code=abc&state=${location.searchParams.get('state')}`, flow.value);
+  }
+  const appCode = async () => {
+    const res = await appCallback((nonce) => ({ nonce, preferred_username: 'Jan' }));
+    const loc = new URL(res.headers.get('location')!);
+    expect(loc.protocol + loc.host + loc.pathname).toBe('sprouttrack:sso');
+    expect(cookieFrom(res, 'oidc_handoff')).toBeNull();
+    return loc.searchParams.get('code')!;
+  };
+  const appExchange = (body: unknown) =>
+    exchangePOST(new NextRequest(`${APP}/api/auth/oidc/exchange`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
+    }));
+
+  it('returns a code on the app scheme that exchanges once, with the matching verifier', async () => {
+    const code = await appCode();
+    const res = await appExchange({ code, verifier: appVerifier });
+    expect(res.status).toBe(200);
+    expect((await res.json()).data).toMatchObject({ id: 'ct1', familySlug: SLUG });
+    expect((await appExchange({ code, verifier: appVerifier })).status).toBe(401);
+  });
+
+  it('refuses the code with a wrong verifier (an intercepted code is useless)', async () => {
+    const code = await appCode();
+    expect((await appExchange({ code, verifier: 'w'.repeat(43) })).status).toBe(401);
+    expect(failedAttempts()).toBe(1);
+  });
+
+  it('refuses a browser handoff cookie presented as an app code', async () => {
+    const res = await fullCallback((nonce) => ({ nonce, preferred_username: 'Jan' }));
+    const handoff = cookieFrom(res, 'oidc_handoff')!.value;
+    expect((await appExchange({ code: handoff, verifier: appVerifier })).status).toBe(401);
+  });
+
+  it('reports failures on the app scheme', async () => {
+    mocks.prisma.family.findFirst.mockResolvedValue(null);
+    const res = await startGET(new NextRequest(`${APP}/api/auth/oidc/start?family=${SLUG}&app=${appChallenge}`));
+    expect(res.headers.get('location')).toBe('sprouttrack://sso?error=error');
+  });
+
+  it('rejects a malformed app challenge', async () => {
+    const res = await startGET(new NextRequest(`${APP}/api/auth/oidc/start?family=${SLUG}&app=short`));
+    expect(res.headers.get('location')).toBe('sprouttrack://sso?error=error');
+  });
+});
