@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Icon } from 'lucide-react';
 import { bottleBaby } from '@lucide/lab';
 import { cn } from '@/src/lib/utils';
@@ -15,6 +15,7 @@ import { FeedingStats, ActivityType, DateRange } from './reports.types';
 import FeedingChartModal, { FeedingChartMetric } from './FeedingChartModal';
 import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
+import { splitBottleMilk } from '@/src/utils/bottleMilkSplit';
 
 interface FeedingStatsSectionProps {
   stats: FeedingStats;
@@ -42,6 +43,11 @@ const FeedingStatsSection: React.FC<FeedingStatsSectionProps> = ({ stats, activi
   const { unitSymbol } = useUnit();
   const [chartModalOpen, setChartModalOpen] = useState(false);
   const [chartMetric, setChartMetric] = useState<FeedingChartMetric | null>(null);
+  const milk = useMemo(() => splitBottleMilk(activities), [activities]);
+  const milkTotals = [
+    { label: t('Bottled Breast Milk'), amount: milk.breastMilk },
+    { label: t('Formula'), amount: milk.formula },
+  ];
 
   return (
     <>
@@ -76,6 +82,24 @@ const FeedingStatsSection: React.FC<FeedingStatsSectionProps> = ({ stats, activi
                 )}
               </CardContent>
             </Card>
+
+            {(milk.breastMilk > 0 || milk.formula > 0) && milkTotals.map(({ label, amount }) => (
+              <Card
+                key={label}
+                className={cn(styles.statCard, "reports-stat-card cursor-pointer")}
+                onClick={() => {
+                  setChartMetric('bottle');
+                  setChartModalOpen(true);
+                }}
+              >
+                <CardContent className="p-4">
+                  <div className={cn(styles.statCardValue, "reports-stat-card-value")}>
+                    {Math.round(amount * 10) / 10} {unitSymbol(milk.unit)}
+                  </div>
+                  <div className={cn(styles.statCardLabel, "reports-stat-card-label")}>{label} ({t('total')})</div>
+                </CardContent>
+              </Card>
+            ))}
 
             <Card
               className={cn(styles.statCard, "reports-stat-card cursor-pointer")}

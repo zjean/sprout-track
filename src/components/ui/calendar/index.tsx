@@ -274,14 +274,10 @@ const Calendar = React.forwardRef<HTMLDivElement, CalendarProps>(
             const normalizedFrom = new Date(rangeFrom);
             normalizedFrom.setHours(0, 0, 0, 0);
 
-            // Only set the end date if it's strictly after the start date
-            if (clickedDay > normalizedFrom) {
+            // Set the end date on or after the start date; the same day twice selects that single day (#302)
+            if (clickedDay >= normalizedFrom) {
               onRangeChange(rangeFrom, clickedDay);
               setRangeSelectionState('start'); // Reset to start selection for next range
-            } else if (isSameDay(clickedDay, normalizedFrom)) {
-              // If the same day is clicked again, reset the selection
-              onRangeChange(null, null);
-              setRangeSelectionState('start');
             }
             // If clickedDay < normalizedFrom, do nothing (as per requirement 3)
           } else {
