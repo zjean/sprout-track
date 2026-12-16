@@ -1,12 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
-  const delegate = () => ({ findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn() });
+  const delegate = () => ({ findFirst: vi.fn(), findMany: vi.fn(), count: vi.fn(), groupBy: vi.fn() });
   return {
     prisma: {
       apiKey: { findUnique: vi.fn(), update: vi.fn() },
       baby: { findFirst: vi.fn(), findUnique: vi.fn() },
       activeBreastFeed: { findUnique: vi.fn() },
+      medicine: { findMany: vi.fn() },
       feedLog: delegate(),
       diaperLog: delegate(),
       sleepLog: delegate(),
@@ -46,6 +47,7 @@ beforeEach(() => {
     d.findMany.mockResolvedValue([]);
     d.count.mockResolvedValue(0);
   }
+  mocks.prisma.medicine.findMany.mockResolvedValue([]);
 });
 
 describe('hooks status route — potty (#301)', () => {
@@ -69,5 +71,25 @@ describe('hooks status route — potty (#301)', () => {
     expect(payload.data.lastActivities.potty).toBeNull();
     expect(payload.data.dailyCounts.potty).toBe(0);
     expect(payload.data.dailyCounts.pottyByOutcome).toEqual({});
+  });
+});
+
+describe('hooks status route — nextDoses (#298)', () => {
+  it('reports when the next dose is allowed, scoped to the key family and this baby', async () => {
+    const last = new Date(Date.now() - 60 * 60000);
+    mocks.prisma.medicine.findMany.mockResolvedValue([
+      { id: 'med-1', name: 'Paracetamol', doseMinTime: '00:04:00' },
+      { id: 'med-2', name: 'Never given', doseMinTime: '00:06:00' },
+    ]);
+    mocks.prisma.medicineLog.groupBy.mockResolvedValue([{ medicineId: 'med-1', _max: { time: last } }]);
+
+    const body = await (await GET(getRequest(), routeContext)).json();
+
+    expect(mocks.prisma.medicine.findMany.mock.calls[0][0].where.familyId).toBe('family-1');
+    expect(mocks.prisma.medicineLog.groupBy.mock.calls[0][0].where.babyId).toBe('baby-1');
+    expect(body.data.nextDoses).toEqual([{
+      medicineId: 'med-1', medicineName: 'Paracetamol', lastDoseTime: last.toISOString(),
+      nextDoseAllowedAt: new Date(last.getTime() + 4 * 3600000).toISOString(), minutesRemaining: 180,
+    }]);
   });
 });
