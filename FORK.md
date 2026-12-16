@@ -50,3 +50,5 @@ Commits to upstream files that upstream does not have yet.
 | `b08291f8` | see PR | feat(feeds): link a bottle top-up to its nursing session | [#325](https://github.com/Oak-and-Sprout/sprout-track/pull/325) | carried |
 | `06a4cfd5` | see branch | Unreleased upstream `oct-2026-rc2` (week-start setting), base of the PRs above | in `oct-2026-rc2` | carried |
 | `913cd023` (merge) | Dockerfile, docker-startup.sh, app/api/auth + utils, prisma (2 migrations), st-guardian | Simkimdm image size (#282), rootless (#175) and security hardening, reviewed and fixed. Not upstreamed. | none yet | carried |
+| `5f9e36ca` | `src/localization/translations/*.json` | 45 strings used in code but missing from en.json, all 13 languages | none yet | carried |
+| `9e7674b5` | `package-lock.json` | npm audit fix: 2 critical + 9 high in production deps | none (upstream lockfile) | carried, drop on conflict and re-run `npm audit fix` |
