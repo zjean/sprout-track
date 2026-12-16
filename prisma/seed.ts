@@ -7,6 +7,9 @@ import * as crypto from 'crypto';
 import * as webPush from 'web-push';
 import { encrypt } from '../app/api/utils/encryption';
 
+// One random PIN for a fresh install (system caretaker + family settings), printed once below
+const firstInstallPin = generateSecurityPin();
+
 type UnitData = {
   unitAbbr: string;
   unitName: string;
@@ -40,7 +43,7 @@ async function main() {
         name: 'system',
         type: 'System Administrator',
         role: 'ADMIN',
-        securityPin: hashPin(generateSecurityPin()),
+        securityPin: hashPin(firstInstallPin),
         familyId: defaultFamilyId,
         inactive: false,
         deletedAt: null
@@ -59,11 +62,12 @@ async function main() {
   const settingsCount = await prisma.settings.count();
   if (settingsCount === 0) {
     console.log('Creating default settings with a random PIN');
+    console.log(`\n=== FIRST LOGIN: family security PIN is ${firstInstallPin} (shown once; change it in Settings) ===\n`);
     await prisma.settings.create({
       data: {
         familyId: defaultFamilyId,
         familyName: "My Family",
-        securityPin: hashPin(generateSecurityPin()),
+        securityPin: hashPin(firstInstallPin),
         // authType will be auto-detected based on caretaker existence
         defaultBottleUnit: "OZ",
         defaultSolidsUnit: "TBSP",

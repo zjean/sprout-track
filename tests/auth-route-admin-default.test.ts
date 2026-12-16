@@ -6,7 +6,7 @@ const mocks = vi.hoisted(() => {
   return {
     store,
     prisma: {
-      appConfig: { findFirst: vi.fn() },
+      appConfig: { findFirst: vi.fn(), updateMany: vi.fn(async () => ({ count: 1 })) },
       caretaker: { findFirst: vi.fn(), count: vi.fn(), create: vi.fn() },
       settings: { findFirst: vi.fn(), update: vi.fn() },
       family: { findFirst: vi.fn() },
@@ -51,7 +51,7 @@ vi.mock('../app/api/db', () => ({ default: mocks.prisma }));
 vi.mock('../prisma/log-db', () => ({ default: { apiLog: { create: vi.fn(() => Promise.resolve()) } } }));
 
 import { POST } from '../app/api/auth/route';
-import { encrypt } from '../app/api/utils/encryption';
+import { decrypt, encrypt } from '../app/api/utils/encryption';
 
 const req = (body: unknown) =>
   new NextRequest('http://localhost/api/auth', {
@@ -68,14 +68,22 @@ describe('POST /api/auth admin login: no default password', () => {
     process.env.ENC_HASH = 'ab'.repeat(32);
   });
 
-  it('rejects "admin" when no admin password is configured (blank adminPass)', async () => {
+  it('rejects "admin" when no admin password is configured, and generates + logs a random one once', async () => {
     mocks.prisma.appConfig.findFirst.mockResolvedValue({ id: 'cfg1', adminPass: '' });
+    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
     const res = await POST(req({ adminPassword: 'admin' }));
     expect(res.status).toBe(401);
     const body = await res.json();
     expect(body.success).toBe(false);
-    expect(body.error).toMatch(/not configured/i);
+    expect(body.error).toMatch(/generated/i);
     expect(body.data?.token).toBeUndefined();
+    // stored encrypted, only if still blank, and the logged password is the stored one
+    const call = (mocks.prisma.appConfig.updateMany.mock.calls[0] as any[])[0];
+    expect(call.where).toEqual({ id: 'cfg1', adminPass: '' });
+    const printed = log.mock.calls.map((c) => String(c[0])).find((l) => l.includes('admin password is'));
+    expect(printed).toContain(decrypt(call.data.adminPass));
+    expect(decrypt(call.data.adminPass)).not.toBe('admin');
+    log.mockRestore();
   });
 
   it('records the failed attempt before the 401 response when no admin password is configured', async () => {

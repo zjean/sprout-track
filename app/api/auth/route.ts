@@ -3,8 +3,8 @@ import prisma from '../db';
 import { ApiResponse } from '../types';
 import jwt from 'jsonwebtoken';
 import { checkIpLockout, recordFailedAttempt, resetFailedAttempts } from '../utils/ip-lockout';
-import { decrypt, isEncrypted } from '../utils/encryption';
-import { randomUUID } from 'crypto';
+import { decrypt, encrypt, isEncrypted } from '../utils/encryption';
+import { randomUUID, randomBytes } from 'crypto';
 import { logApiCall, getClientInfo } from '../utils/api-logger';
 import { getAccessTokenLife, createRefreshToken, setRefreshTokenCookie, getJwtSecret } from '../utils/auth';
 import { hashPin, isHashedPin, verifyPin } from '../utils/pin-utils';
@@ -58,15 +58,23 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        // No default password: a blank adminPass means admin login is disabled
-        // until a password is set (app configuration or scripts/reset-admin-password.js).
-        // Falling back to a well-known default here would be a default-credential hole.
+        // No default password. A blank adminPass (fresh install, or restored from an
+        // older backup) gets a random one, stored encrypted and printed once to the
+        // server log. updateMany on the blank value makes concurrent requests generate only once.
         if (!appConfig.adminPass || appConfig.adminPass.trim() === '') {
+          const generated = randomBytes(12).toString('base64url');
+          const { count } = await prisma.appConfig.updateMany({
+            where: { id: appConfig.id, adminPass: appConfig.adminPass },
+            data: { adminPass: encrypt(generated) },
+          });
+          if (count === 1) {
+            console.log(`\n=== FIRST LOGIN: admin password is ${generated} (shown once; change it in App Configuration) ===\n`);
+          }
           await recordFailedAttempt(ip);
           return NextResponse.json<ApiResponse<null>>(
             {
               success: false,
-              error: 'Admin password is not configured',
+              error: 'An admin password has been generated. Find it in the server log (docker logs).',
             },
             { status: 401 }
           );

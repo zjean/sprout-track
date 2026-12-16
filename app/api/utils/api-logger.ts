@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { getClientIp } from '@/src/utils/short-link-utils';
 import logPrisma from '../../../prisma/log-db';
 
 export interface ApiLogEntry {
@@ -72,21 +73,9 @@ export async function logApiCall(entry: ApiLogEntry): Promise<void> {
   }
 }
 
-/**
- * Extracts the client IP from proxy headers. Uses the RIGHTMOST X-Forwarded-For
- * entry: a reverse proxy appends the address it sees, so client-supplied
- * entries (which sit to the left and are trivially spoofable) cannot forge it.
- * Without a proxy in front, any header value is client-controlled — run behind
- * a trusted reverse proxy (or accept that IP-based limits are best-effort).
- */
+/** Client IP for logging and lockouts; see getClientIp for TRUSTED_PROXY_HOPS. */
 export function extractClientIp(headers: Headers): string {
-  const forwardedFor = headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    const entries = forwardedFor.split(',').map((s) => s.trim()).filter(Boolean);
-    const rightmost = entries[entries.length - 1];
-    if (rightmost) return rightmost;
-  }
-  return headers.get('x-real-ip') || 'unknown';
+  return getClientIp(headers) || 'unknown';
 }
 
 export function getClientInfo(req: NextRequest) {

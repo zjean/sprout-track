@@ -71,7 +71,7 @@ ARG DATABASE_PROVIDER=sqlite
 # - dcron: notification cron jobs
 # - curl: healthcheck
 # - postgresql-client: pg_isready for PostgreSQL healthchecks
-RUN apk add --no-cache tzdata openssl dcron curl postgresql-client
+RUN apk add --no-cache tzdata openssl dcron curl postgresql-client su-exec
 
 WORKDIR /app
 
@@ -159,13 +159,11 @@ RUN sed -i 's/\r$//' /usr/local/bin/docker-startup.sh && \
     ls -la /usr/local/bin/docker-startup.sh && \
     echo "Startup script copied and made executable"
 
-# Switch to the non-root "node" user (uid 1000) only after all root-requiring
-# build steps above (chown, /usr/local/bin writes) are done. The startup script
-# needs write access to /db, /app/env, /app/Files, /app/logs, the /app/.env
-# symlink and node_modules/.prisma (prisma generate at container start) — all
-# owned by node via the chown above. Fresh named volumes inherit this
-# ownership on first mount.
-USER node
+# The container starts as root only so docker-startup.sh can fix ownership of
+# volumes created by older root-based images; it then re-executes itself as the
+# non-root "node" user (uid 1000) via su-exec. The app never runs as root.
+# Running with `user: "1000"` in compose also works for volumes that are already
+# owned by uid 1000.
 
 # Set entrypoint to run migrations before starting the app
 ENTRYPOINT ["/usr/local/bin/docker-startup.sh"]

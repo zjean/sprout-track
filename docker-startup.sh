@@ -4,16 +4,16 @@
 DB_PROVIDER="${DATABASE_PROVIDER:-sqlite}"
 echo "Database provider: $DB_PROVIDER"
 
-# Repair ownership of data volumes created by older root-based images. Only root
-# can chown, and a dir-level writetest passes for root even while the files inside
-# are still root-owned, so when running as root chown unconditionally — one root
-# run is then always enough to fix the volume for later non-root runs.
-fix_volume_ownership() {
-  if [ "$(id -u)" = "0" ]; then
-    chown -R 1000:1000 /db /app/env /app/Files /app/logs 2>/dev/null
-  fi
-}
-fix_volume_ownership
+# Started as root (see Dockerfile): fix ownership of data volumes created by older
+# root-based images, then re-run this script as the non-root node user (uid 1000).
+# Only files not yet owned by 1000 are touched, so large photo volumes stay fast.
+if [ "$(id -u)" = "0" ]; then
+  for d in /db /app/env /app/Files /app/logs; do
+    mkdir -p "$d"
+    find "$d" \( ! -user 1000 -o ! -group 1000 \) -exec chown 1000:1000 {} + 2>/dev/null
+  done
+  exec su-exec node "$0" "$@"
+fi
 
 # Verify writable mounts early: the container runs as non-root (node, uid 1000).
 # Existing volumes from older root-based images are root-owned — when running as

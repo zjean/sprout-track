@@ -27,6 +27,24 @@ describe('extractClientIp (rightmost XFF, anti-spoofing)', () => {
     expect(extractClientIp(headers(' 10.0.0.1 ,  10.0.0.2 '))).toBe('10.0.0.2');
   });
 
+  it('TRUSTED_PROXY_HOPS=2 (e.g. Cloudflare + nginx) takes the second entry from the right', () => {
+    process.env.TRUSTED_PROXY_HOPS = '2';
+    try {
+      expect(extractClientIp(headers('6.6.6.6, 198.51.100.7, 172.70.1.1'))).toBe('198.51.100.7');
+    } finally {
+      delete process.env.TRUSTED_PROXY_HOPS;
+    }
+  });
+
+  it('TRUSTED_PROXY_HOPS=0 (no proxy) ignores spoofable XFF', () => {
+    process.env.TRUSTED_PROXY_HOPS = '0';
+    try {
+      expect(extractClientIp(headers('6.6.6.6', '192.0.2.5'))).toBe('192.0.2.5');
+    } finally {
+      delete process.env.TRUSTED_PROXY_HOPS;
+    }
+  });
+
   it('short-link-utils getClientIp uses the same rightmost logic', () => {
     expect(getClientIp(headers('9.9.9.9, 203.0.113.9'))).toBe('203.0.113.9');
   });
