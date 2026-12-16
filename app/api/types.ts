@@ -247,6 +247,7 @@ export interface CaretakerCreate {
   inactive?: boolean;
   securityPin: string;
   badgeColor?: string | null;
+  oidcSubject?: string | null;
 }
 
 export interface CaretakerUpdate extends Partial<CaretakerCreate> {

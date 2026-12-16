@@ -21,6 +21,8 @@ Used for self-hosted deployments and families without accounts.
 - Once regular caretakers are configured, the system caretaker is automatically disabled (login is also denied when the family's `Settings.authType` is `CARETAKER`)
 - Granted admin-level access (`withAdminAuth` allows system caretakers)
 
+**Single sign-on (optional):** when `OIDC_ISSUER` is set, a caretaker whose `Caretaker.oidcSubject` an admin has filled in can sign in through an OIDC provider instead of the PIN (`/api/auth/oidc/start` → `/callback` → `POST /exchange`). The exchange issues the same session as the PIN login via `issueCaretakerSession()` (`app/api/utils/caretaker-session.ts`). See [oidc-sso.md](../Admin-Documentation/oidc-sso.md).
+
 ### 2. Account-Based (Email/Password Auth)
 Used for SaaS mode with individual user accounts.
 

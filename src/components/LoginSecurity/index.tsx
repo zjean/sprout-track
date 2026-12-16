@@ -10,6 +10,7 @@ import { ShareButton } from '@/src/components/ui/share-button';
 import { LanguageSelector } from '@/src/components/ui/side-nav/language-selector';
 import PinLogin from './PinLogin';
 import AccountLogin from './AccountLogin';
+import SsoLogin from './SsoLogin';
 import './login-security.css';
 
 interface LoginSecurityProps {
@@ -259,12 +260,22 @@ export default function LoginSecurity({ onUnlock, familySlug, familyName }: Logi
 
           {/* Render appropriate login component based on mode */}
           {loginMode === 'pin' ? (
-            <PinLogin
-              onUnlock={onUnlock}
-              familySlug={familySlug}
-              lockoutTime={lockoutTime}
-              onLockoutChange={handleLockoutChange}
-            />
+            <>
+              <PinLogin
+                onUnlock={onUnlock}
+                familySlug={familySlug}
+                lockoutTime={lockoutTime}
+                onLockoutChange={handleLockoutChange}
+              />
+              {familySlug && (
+                <SsoLogin
+                  familySlug={familySlug}
+                  lockoutTime={lockoutTime}
+                  onLockoutChange={handleLockoutChange}
+                  onUnlock={onUnlock}
+                />
+              )}
+            </>
           ) : (
             <AccountLogin
               lockoutTime={lockoutTime}

@@ -8,6 +8,7 @@ import { randomUUID, randomBytes } from 'crypto';
 import { logApiCall, getClientInfo } from '../utils/api-logger';
 import { getAccessTokenLife, createRefreshToken, setRefreshTokenCookie, getJwtSecret } from '../utils/auth';
 import { hashPin, isHashedPin, verifyPin } from '../utils/pin-utils';
+import { issueCaretakerSession, resolveCaretakerAuthType } from '../utils/caretaker-session';
 
 
 // Authentication endpoint for caretakers or system PIN
@@ -233,11 +234,7 @@ export async function POST(req: NextRequest) {
     });
 
     // Auto-detect authentication type if not set
-    let authType = settings.authType;
-    if (!authType) {
-      // Auto-detect based on caretaker existence
-      authType = caretakerCount > 1 ? 'CARETAKER' : 'SYSTEM';
-    }
+    const authType = resolveCaretakerAuthType(settings.authType, caretakerCount);
 
     // Handle SYSTEM authentication type
     if (authType === 'SYSTEM') {
@@ -448,54 +445,7 @@ export async function POST(req: NextRequest) {
       }
 
       if ((await verifyPin(securityPin, caretaker?.securityPin)) && caretaker) {
-        // Create JWT token for caretaker
-        // Include subscription data for family context checking
-        const tokenData: any = {
-          id: caretaker.id,
-          name: caretaker.name,
-          type: caretaker.type,
-          role: (caretaker as any).role || 'USER',
-          familyId: caretaker.familyId,
-          familySlug: caretaker.family?.slug,
-          authType: authType,
-          isAccountAuth: false,
-        };
-
-        // Add subscription data if family has an account (for SAAS mode)
-        if (targetFamily?.account) {
-          tokenData.betaparticipant = targetFamily.account.betaparticipant;
-          tokenData.trialEnds = targetFamily.account.trialEnds?.toISOString();
-          tokenData.planExpires = targetFamily.account.planExpires?.toISOString();
-          tokenData.planType = targetFamily.account.planType;
-        }
-
-        const token = jwt.sign(tokenData, getJwtSecret(), { expiresIn: `${getAccessTokenLife()}s` });
-        
-        // Create response with token
-        const response = NextResponse.json<ApiResponse<{ 
-          id: string; 
-          name: string; 
-          type: string | null; 
-          role: string;
-          token: string;
-          familyId: string | null;
-          familySlug: string | null;
-        }>>(
-          {
-            success: true,
-            data: {
-              id: caretaker.id,
-              name: caretaker.name,
-              type: caretaker.type,
-              // Use type assertion for role until Prisma types are updated
-              role: (caretaker as any).role || 'USER',
-              token: token,
-              familyId: caretaker.familyId,
-              familySlug: caretaker.family?.slug || null,
-            },
-          }
-        );
-        
+        const response = issueCaretakerSession(caretaker, authType, targetFamily?.account);
 
         // Update settings with detected authType if it was auto-detected
         if (!settings.authType) {
@@ -517,15 +467,6 @@ export async function POST(req: NextRequest) {
           prisma.caretaker.update({ where: { id: caretaker.id }, data: { securityPin: hashPin(securityPin) } })
             .catch((err) => console.error('Failed to hash legacy caretaker PIN:', err));
         }
-
-        // Set refresh token cookie for caretaker
-        const caretakerRefreshToken = createRefreshToken({
-          userId: caretaker.id,
-          authType: authType as 'CARETAKER' | 'SYSTEM',
-          familyId: caretaker.familyId,
-          accountId: null,
-        });
-        setRefreshTokenCookie(response, caretakerRefreshToken);
 
         // Log successful caretaker authentication
         logApiCall({

@@ -99,6 +99,10 @@ The Security component can be customized by modifying:
 - Number of allowed failed attempts before lockout (currently set to 3)
 - Visual appearance of the login and PIN input screens
 
+## Single sign-on (SsoLogin)
+
+When the server has OIDC configured (`GET /api/auth/oidc`), `SsoLogin.tsx` renders a "Sign in with SSO" button under the PIN pad on a family login page. It is hidden inside the native shell. After the IdP round-trip the page returns with `#sso=ok|error|locked`; on `ok` it POSTs `/api/auth/oidc/exchange` and stores the session with `storeCaretakerSession()`, the same helper the PIN login uses. See `documentation/Admin-Documentation/oidc-sso.md`.
+
 ## Development Tools
 
 In development mode, a Debug Session Timer component is available that displays:

@@ -74,3 +74,4 @@ function MyComponent() {
 - Handles API calls to create and update caretaker profiles
 - Follows the container/presentational pattern for separation of concerns
 - Maintains responsive design for all screen sizes
+- Shows an optional **SSO username** field only when OIDC single sign-on is configured (`useOidcConfig`); it is sent to the API only then, so the link is never cleared by accident. See `documentation/Admin-Documentation/oidc-sso.md`
