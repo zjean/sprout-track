@@ -7,6 +7,7 @@ import { Input } from '@/src/components/ui/input';
 import { X, Eye, EyeOff } from 'lucide-react';
 import { ApiResponse } from '@/app/api/types';
 import { useLocalization } from '@/src/context/localization';
+import { storeCaretakerSession } from './storeCaretakerSession';
 
 interface PinLoginProps {
   onUnlock: (caretakerId?: string) => void;
@@ -348,24 +349,8 @@ export default function PinLogin({
       const data = await response.json();
 
       if (data.success) {
-        // Store unlock time, token, and caretaker ID
-        localStorage.setItem('unlockTime', Date.now().toString());
-        localStorage.setItem('caretakerId', data.data.id);
-        localStorage.setItem('authToken', data.data.token);
-
-        // Get the AUTH_LIFE and IDLE_TIME values for client-side timeout checks
-        const authLifeResponse = await fetch('/api/settings/auth-life');
-        const authLifeData = await authLifeResponse.json();
-        if (authLifeData.success) {
-          localStorage.setItem('authLifeSeconds', authLifeData.data.toString());
-        }
-
-        // Get the IDLE_TIME value
-        const idleTimeResponse = await fetch('/api/settings/idle-time');
-        const idleTimeData = await idleTimeResponse.json();
-        if (idleTimeData.success) {
-          localStorage.setItem('idleTimeSeconds', idleTimeData.data.toString());
-        }
+        // Store unlock time, token, caretaker ID and timeout settings
+        await storeCaretakerSession(data.data);
         // Call the onUnlock callback
         onUnlock(data.data.id);
       } else {
