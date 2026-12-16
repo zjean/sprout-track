@@ -1,0 +1,30 @@
+name: Fork upstream check
+
+# Detect-only: fails (GitHub emails you) when upstream has a release not yet merged into main.
+# The merge itself happens locally via the sync-upstream skill. See FORK.md.
+on:
+  schedule:
+    - cron: '0 7 * * 1'
+  workflow_dispatch:
+
+jobs:
+  check:
+    if: github.repository == 'zjean/sprout-track'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG=$(gh release view -R Oak-and-Sprout/sprout-track --json tagName -q .tagName)
+          git fetch -q https://github.com/Oak-and-Sprout/sprout-track.git "refs/tags/$TAG:refs/tags/$TAG"
+          if git merge-base --is-ancestor "$TAG" HEAD; then
+            echo "Up to date with upstream $TAG" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Upstream $TAG not merged. Run /sync-upstream in Claude Code." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
