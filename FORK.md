@@ -32,4 +32,4 @@ Commits to upstream files that upstream does not have yet.
 
 | Commit | Files | Why | Upstream PR | Status |
 |---|---|---|---|---|
-| `2297ddf6` | `src/localization/translations/nl.json` | 4 Dutch strings still in English | not opened yet | carried |
+| `2297ddf6` | `src/localization/translations/nl.json` | 4 Dutch strings still in English | [#326](https://github.com/Oak-and-Sprout/sprout-track/pull/326) | carried |
