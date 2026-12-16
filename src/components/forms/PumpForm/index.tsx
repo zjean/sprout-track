@@ -21,6 +21,7 @@ import { useLocalization } from '@/src/context/localization';
 import { BreastMilkAdjustmentResponse } from '@/app/api/types';
 import { useUnit } from '@/src/hooks/useUnit';
 import { cacheDefaultBottleUnit, readCachedDefaultBottleUnit } from '@/src/utils/defaultBottleUnit';
+import { pumpPrefill } from '@/src/utils/lastEntryPrefill';
 
 import './pump-form.css';
 
@@ -236,7 +237,25 @@ export default function PumpForm({
             console.error('Error fetching settings:', error);
           }
         };
-        fetchDefaultUnit();
+        // Then prefill from the last pump (#294); its unit wins over the default.
+        fetchDefaultUnit().then(async () => {
+          if (!babyId) return;
+          try {
+            // ponytail: 30-day window keeps the list small; a `limit` param on the route if older sessions matter
+            const end = new Date();
+            const start = new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
+            const authToken = localStorage.getItem('authToken');
+            const response = await fetch(`/api/pump-log?babyId=${babyId}&startDate=${start.toISOString()}&endDate=${end.toISOString()}`, {
+              headers: { 'Authorization': authToken ? `Bearer ${authToken}` : '' },
+            });
+            if (!response.ok) return;
+            const data = await response.json();
+            const prefill = data.success ? pumpPrefill(!!activity, data.data?.[0]) : null;
+            if (prefill) setFormData(prev => ({ ...prev, ...prefill }));
+          } catch (error) {
+            console.error('Error fetching last pump:', error);
+          }
+        });
 
         // Initialize from initialTime prop
         try {

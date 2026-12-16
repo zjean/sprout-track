@@ -26,6 +26,7 @@ import { useToast } from '@/src/components/ui/toast';
 import { handleExpirationError } from '@/src/lib/expiration-error-handler';
 import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
+import { lastMedicineDose, lastMedicineId } from '@/src/utils/lastEntryPrefill';
 
 interface GiveMedicineFormProps {
   isOpen: boolean;
@@ -65,6 +66,8 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
   const [error, setError] = useState<string | null>(null);
   const [medicines, setMedicines] = useState<MedicineWithContacts[]>([]);
   const [units, setUnits] = useState<{unitAbbr: string, unitName: string}[]>([]);
+  /** This baby's recent logs, newest first, to prefill new entries (#294). */
+  const [recentLogs, setRecentLogs] = useState<{ medicineId: string; doseAmount?: number | null; unitAbbr?: string | null }[]>([]);
   const [selectedDateTime, setSelectedDateTime] = useState<Date>(() => {
     const safeInitialTime = initialTime ? new Date(initialTime) : new Date();
     const isValidDate = safeInitialTime instanceof Date && !isNaN(safeInitialTime.getTime());
@@ -179,6 +182,16 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
             setError(medicinesData.error || 'Failed to load medicines');
           }
 
+          // ponytail: last 50 logs; a medicine not among them falls back to its typical dose
+          if (!activity && babyId && medicinesData.success) {
+            const logsResponse = await fetch(`/api/medicine-log?babyId=${babyId}&limit=50`, fetchOptions);
+            const logsData = logsResponse.ok ? await logsResponse.json() : null;
+            const logs = logsData?.success ? logsData.data : [];
+            setRecentLogs(logs);
+            const lastId = lastMedicineId(false, logs, medicinesData.data.map((m: MedicineWithContacts) => m.id));
+            if (lastId) selectMedicine(lastId, medicinesData.data, logs);
+          }
+
           const unitsResponse = await fetch('/api/units?activityType=medicine', fetchOptions);
           if (!unitsResponse.ok) throw new Error('Failed to load units');
           const unitsData = await unitsResponse.json();
@@ -202,15 +215,20 @@ const GiveMedicineForm: React.FC<GiveMedicineFormProps> = ({
     if (errors.time) setErrors(prev => ({ ...prev, time: '' }));
   };
   
-  const handleMedicineChange = (medicineId: string) => {
-    const medicine = medicines.find(m => m.id === medicineId);
+  const selectMedicine = (medicineId: string, list: MedicineWithContacts[], logs: typeof recentLogs) => {
+    const medicine = list.find(m => m.id === medicineId);
+    const lastDose = lastMedicineDose(!!activity, logs, medicineId);
     setSelectedMedicine(medicine || null);
     setFormData(prev => ({
       ...prev,
       medicineId,
-      unitAbbr: medicine?.unitAbbr || prev.unitAbbr,
-      doseAmount: medicine?.typicalDoseSize || prev.doseAmount,
+      unitAbbr: lastDose?.unitAbbr || medicine?.unitAbbr || prev.unitAbbr,
+      doseAmount: lastDose?.doseAmount || medicine?.typicalDoseSize || prev.doseAmount,
     }));
+  };
+
+  const handleMedicineChange = (medicineId: string) => {
+    selectMedicine(medicineId, medicines, recentLogs);
     if (errors.medicineId) setErrors(prev => ({ ...prev, medicineId: '' }));
   };
   

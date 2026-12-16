@@ -23,6 +23,7 @@ import { newFeedSessionId } from '@/src/utils/feedSessionUtils';
 import { PhotoAttachments } from '@/src/components/ui/photo-attachments';
 import { uploadPhotos, linkPhoto, unlinkPhoto, fetchPhotos, fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { cacheDefaultBottleUnit, readCachedDefaultBottleUnit } from '@/src/utils/defaultBottleUnit';
+import { bottlePrefill } from '@/src/utils/lastEntryPrefill';
 import './feed-form.css';
 
 // Import subcomponents
@@ -214,19 +215,8 @@ export default function FeedForm({
       if (!response.ok) return;
       
       const data = await response.json();
-      if (data.success && data.data?.amount) {
-        const lastBottleType = data.data.bottleType || '';
-        const lastBmAmount = data.data.breastMilkAmount;
-        setFormData(prev => ({
-          ...prev,
-          amount: data.data.amount.toString(),
-          unit: data.data.unitAbbr || prev.unit,
-          ...(lastBottleType === 'Formula/Breast' && lastBmAmount != null ? {
-            breastMilkAmount: lastBmAmount.toString(),
-            formulaAmount: (data.data.amount - lastBmAmount).toString(),
-          } : {}),
-        }));
-      }
+      const prefill = data.success ? bottlePrefill(!!activity, data.data) : null;
+      if (prefill) setFormData(prev => ({ ...prev, ...prefill }));
     } catch (error) {
       console.error('Error fetching last amount:', error);
     }
