@@ -4,6 +4,7 @@ import { ApiResponse, SleepLogCreate, SleepLogResponse } from '../types';
 import { withAuthContext, AuthResult } from '../utils/auth';
 import { toUTC, formatForResponse, calculateDurationMinutes } from '../utils/timezone';
 import { checkWritePermission } from '../utils/writeProtection';
+import { pickFields } from '../utils/pick-fields';
 import { notifyActivityCreated } from '@/src/lib/notifications/activityHook';
 import { DEFAULT_SLEEP_LOCATIONS } from '@/src/constants/sleepLocations';
 
@@ -39,7 +40,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
 
     const sleepLog = await prisma.sleepLog.create({
       data: {
-        ...body,
+        ...pickFields(body, ['babyId', 'type', 'location', 'quality', 'notes']),
         startTime: startTimeUTC,
         ...(endTimeUTC && { endTime: endTimeUTC }),
         duration,
@@ -130,7 +131,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     const sleepLog = await prisma.sleepLog.update({
       where: { id },
       data: {
-        ...body,
+        ...pickFields(body, ['type', 'location', 'quality', 'notes']),
         ...(startTimeUTC && { startTime: startTimeUTC }),
         ...(endTimeUTC && { endTime: endTimeUTC }),
         ...(duration !== undefined && { duration }),
