@@ -53,3 +53,4 @@ Commits to upstream files that upstream does not have yet.
 | `913cd023` (merge) | Dockerfile, docker-startup.sh, app/api/auth + utils, prisma (2 migrations), st-guardian | Simkimdm image size (#282), rootless (#175) and security hardening, reviewed and fixed. Not upstreamed. | none yet | carried |
 | `5f9e36ca` | `src/localization/translations/*.json` | 45 strings used in code but missing from en.json, all 13 languages | none yet | carried |
 | `9e7674b5` | `package-lock.json` | npm audit fix: 2 critical + 9 high in production deps | none (upstream lockfile) | carried, drop on conflict and re-run `npm audit fix` |
+| `8d8a89bc` | `package.json`, `package-lock.json` | nodemailer 9→10 (high, 12 advisories), eslint 10.17, @shadcn/ui removed (unused, vulnerable zod). Needs `--force`: TS 7 is outside typescript-eslint's peer range | none yet | carried, on conflict re-apply the three package.json changes |
