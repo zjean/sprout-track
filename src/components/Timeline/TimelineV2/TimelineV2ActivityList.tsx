@@ -426,6 +426,7 @@ const TimelineV2ActivityList = ({
                                         if ((activity as any).bottleType) {
                                           parts.push(t((activity as any).bottleType));
                                         }
+                                        if ((activity as any).formulaBrand) parts.push((activity as any).formulaBrand);
                                         parts.push(`${activity.amount} ${unit}`);
                                         if ((activity as any).hadReaction) parts.push(t('Reaction'));
                                         if ((activity as any).notes) {

@@ -7,6 +7,7 @@ import { toUTC, formatForResponse } from '../utils/timezone';
 import { checkWritePermission } from '../utils/writeProtection';
 import { pickFields } from '../utils/pick-fields';
 import { notifyActivityCreated, resetTimerNotificationState } from '@/src/lib/notifications/activityHook';
+import { normalizeFormulaBrand, uniqueFormulaBrands } from '@/src/utils/formulaBrand';
 
 async function handlePost(req: NextRequest, authContext: AuthResult) {
   // Check write permissions for expired accounts
@@ -57,6 +58,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
       // Handle notes and bottleType - convert empty strings to null
       notes: body.notes && body.notes.trim() ? body.notes : null,
       bottleType: body.bottleType && body.bottleType.trim() ? body.bottleType : null,
+      formulaBrand: normalizeFormulaBrand(body.formulaBrand),
       hadReaction: body.hadReaction === true,
       reactionDescription: body.reactionDescription && body.reactionDescription.trim() ? body.reactionDescription : null,
       reactionCause: body.reactionCause && body.reactionCause.trim() ? body.reactionCause : null,
@@ -156,6 +158,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
       notes: body.notes && body.notes.trim() ? body.notes : null,
       ...(body.bottleType && body.bottleType.trim() ? { bottleType: body.bottleType } : { bottleType: null }),
       ...(body.breastMilkAmount !== undefined ? { breastMilkAmount: body.breastMilkAmount } : {}),
+      ...(body.formulaBrand !== undefined ? { formulaBrand: normalizeFormulaBrand(body.formulaBrand) } : {}),
       ...(body.hadReaction !== undefined ? { hadReaction: body.hadReaction === true } : {}),
       ...(body.reactionDescription !== undefined
         ? { reactionDescription: body.reactionDescription && body.reactionDescription.trim() ? body.reactionDescription : null }
@@ -205,6 +208,20 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
     const endDate = searchParams.get('endDate');
     const typeParam = searchParams.get('type');
     const { familyId } = authContext;
+
+    // Previously used formula brands, for the bottle form's suggestion list
+    if (searchParams.get('formulaBrands') === 'true') {
+      // No family, no brands: a null/undefined familyId would match other families' rows
+      const rows = !familyId ? [] : await prisma.feedLog.findMany({
+        where: { familyId, formulaBrand: { not: null }, deletedAt: null },
+        distinct: ['formulaBrand'],
+        select: { formulaBrand: true },
+      });
+      return NextResponse.json<ApiResponse<string[]>>({
+        success: true,
+        data: uniqueFormulaBrands(rows.map(r => r.formulaBrand)),
+      });
+    }
 
     const queryParams: any = {
       familyId,

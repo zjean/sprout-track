@@ -151,6 +151,7 @@ export interface FeedLogCreate {
   reactionDescription?: string;
   reactionCause?: string; // What caused the reaction (e.g. a formula name like "Similac")
   bottleType?: string;
+  formulaBrand?: string | null; // Formula brand, for bottle feeds containing formula
   breastMilkAmount?: number;
   sessionId?: string; // Links breast feeds belonging to the same nursing session
   pauseDuration?: number | null; // Seconds paused during a breast feed
