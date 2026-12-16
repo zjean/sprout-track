@@ -2,7 +2,7 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { ActivityTile } from '@/src/components/ui/activity-tile';
 import { StatusBubble } from "@/src/components/ui/status-bubble";
 import { effectiveFeedTime as getEffectiveFeedTime } from "@/src/utils/latestStatus";
-import { SleepLogResponse, FeedLogResponse, DiaperLogResponse, NoteResponse, BathLogResponse, PumpLogResponse, PlayLogResponse, MeasurementResponse, MilestoneResponse, MedicineLogResponse, VaccineLogResponse, FoodLogResponse, ActivitySettings } from '@/app/api/types';
+import { SleepLogResponse, FeedLogResponse, DiaperLogResponse, PottyLogResponse, NoteResponse, BathLogResponse, PumpLogResponse, PlayLogResponse, MeasurementResponse, MilestoneResponse, MedicineLogResponse, VaccineLogResponse, FoodLogResponse, ActivitySettings } from '@/app/api/types';
 import { ArrowDownUp, ChevronDown, ChevronUp } from 'lucide-react';
 import { useTheme } from '@/src/context/theme';
 import { useLocalization } from '@/src/context/localization';
@@ -52,6 +52,7 @@ interface ActivityTileGroupProps {
   onVaccineClick?: () => void;
   onFoodClick?: () => void;
   onPhotoClick?: () => void;
+  onPottyClick?: () => void;
   photosEnabled?: boolean;
 }
 
@@ -97,6 +98,7 @@ export function ActivityTileGroup({
   onVaccineClick = () => {},
   onFoodClick = () => {},
   onPhotoClick = () => {},
+  onPottyClick,
   photosEnabled = true
 }: ActivityTileGroupProps) {
   const { theme } = useTheme();
@@ -475,7 +477,8 @@ export function ActivityTileGroup({
     medicine: t('Medicine'),
     play: t('Activity'),
     vaccine: t('Vaccines'),
-    food: t('Food')
+    food: t('Food'),
+    potty: t('Potty')
   };
 
   // Function to render activity tile based on type
@@ -623,6 +626,33 @@ export function ActivityTileGroup({
           </div>
         );
       }
+      case 'potty':
+        return (
+          <div key="potty" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
+            <ActivityTile
+              activity={{
+                id: 'potty-button',
+                babyId: selectedBaby.id,
+                time: new Date().toISOString(),
+                outcome: 'SUCCESS',
+                what: null,
+                notes: null,
+                caretakerId: null,
+                familyId: null,
+                createdAt: new Date().toISOString(),
+                updatedAt: new Date().toISOString(),
+                deletedAt: null
+              } as PottyLogResponse}
+              title={t('Potty')}
+              variant="potty"
+              isButton={true}
+              onClick={() => {
+                updateUnlockTimer();
+                onPottyClick?.();
+              }}
+            />
+          </div>
+        );
       case 'note':
         return (
           <div key="note" className="relative w-[82px] min-h-24 flex-shrink-0 snap-start">
