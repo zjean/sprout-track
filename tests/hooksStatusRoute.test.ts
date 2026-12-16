@@ -86,6 +86,7 @@ describe('hooks status route — nextDoses (#298)', () => {
     const body = await (await GET(getRequest(), routeContext)).json();
 
     expect(mocks.prisma.medicine.findMany.mock.calls[0][0].where.familyId).toBe('family-1');
+    expect(mocks.prisma.medicine.findMany.mock.calls[0][0].where.isSupplement).toBe(false);
     expect(mocks.prisma.medicineLog.groupBy.mock.calls[0][0].where.babyId).toBe('baby-1');
     expect(body.data.nextDoses).toEqual([{
       medicineId: 'med-1', medicineName: 'Paracetamol', lastDoseTime: last.toISOString(),
