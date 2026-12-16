@@ -116,3 +116,14 @@ the login page, so the page does not say whether an identity is linked.
 The access token lifetime (`AUTH_LIFE`) decides how often the app goes back to the IdP: when
 the WebView's session ends, the shell runs SSO again (no prompt while the IdP session lasts).
 
+
+## Troubleshooting
+
+| Symptom | Cause / fix |
+|---|---|
+| No SSO button on the login page or in the app | `OIDC_ISSUER` unset, or a required value missing (the server logs which). The app also hides it for a family without caretakers. |
+| "Single sign-on failed" | Usually no active caretaker in this family has that **SSO username**, or the claim differs (`OIDC_CLAIM`, default `preferred_username`). That case is not logged, on purpose; IdP-side failures (state, token, claim missing) are. |
+| Server log: `fetch failed` / certificate error on discovery | The server can't reach or doesn't trust the IdP. With a private CA, give Node the CA: `NODE_EXTRA_CA_CERTS=/path/ca.pem`. |
+| IdP: "redirect_uri does not match" | The IdP's redirect URI must be exactly `{APP_URL}/api/auth/oidc/callback`, and `APP_URL` must be the address users open. |
+| "Too many failed attempts" | Three SSO or PIN failures from one IP lock it for 5 minutes. |
+| App asks for SSO often | The app re-runs SSO when the web session ends: raise `AUTH_LIFE`, or the IdP's session / remember-me lifetime. |
