@@ -1,10 +1,11 @@
-import { useId } from 'react';
+import { useEffect, useId, useState } from 'react';
 import { Button } from '@/src/components/ui/button';
 import { Input } from '@/src/components/ui/input';
 import { Textarea } from '@/src/components/ui/textarea';
 import { Plus, Minus } from 'lucide-react';
 import { useLocalization } from '@/src/context/localization';
 import { useUnit } from '@/src/hooks/useUnit';
+import { showsFormulaBrand } from '@/src/utils/formulaBrand';
 
 interface BottleFeedFormProps {
   amount: string;
@@ -26,6 +27,8 @@ interface BottleFeedFormProps {
   onBreastMilkDecrement?: () => void;
   onFormulaIncrement?: () => void;
   onFormulaDecrement?: () => void;
+  formulaBrand?: string;
+  onFormulaBrandChange?: (brand: string) => void;
 }
 
 export default function BottleFeedForm({
@@ -48,11 +51,23 @@ export default function BottleFeedForm({
   onBreastMilkDecrement,
   onFormulaIncrement,
   onFormulaDecrement,
+  formulaBrand,
+  onFormulaBrandChange,
 }: BottleFeedFormProps) {
   const { t } = useLocalization();
   const { unitSymbol } = useUnit();
   const formId = useId();
   const bottleTypes = ['Formula', 'Breast Milk', 'Formula/Breast', 'Milk', 'Other'];
+  const [brandSuggestions, setBrandSuggestions] = useState<string[]>([]);
+
+  // The family's previously used formula brands, offered via a native <datalist> (#300)
+  useEffect(() => {
+    const authToken = localStorage.getItem('authToken');
+    fetch('/api/feed-log?formulaBrands=true', { headers: { Authorization: authToken ? `Bearer ${authToken}` : '' } })
+      .then(res => res.json())
+      .then(data => { if (data.success) setBrandSuggestions(data.data); })
+      .catch(() => {});
+  }, []);
   
   return (
     <div>
@@ -71,6 +86,23 @@ export default function BottleFeedForm({
           </Button>
         ))}
       </div>
+      {showsFormulaBrand(bottleType) && (
+        <div className="mb-6">
+          <label htmlFor={`${formId}-formula-brand`} className="form-label mb-2">{t('Formula Brand')}</label>
+          <Input
+            id={`${formId}-formula-brand`}
+            list={`${formId}-formula-brands`}
+            value={formulaBrand || ''}
+            onChange={(e) => onFormulaBrandChange?.(e.target.value)}
+            placeholder={t('Type or pick a brand')}
+            autoComplete="off"
+            disabled={loading}
+          />
+          <datalist id={`${formId}-formula-brands`}>
+            {brandSuggestions.map((brand) => <option key={brand} value={brand} />)}
+          </datalist>
+        </div>
+      )}
       {bottleType === 'Formula/Breast' ? (
         <div className="grid grid-cols-2 gap-4 mb-6">
           <div>

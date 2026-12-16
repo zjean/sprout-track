@@ -426,6 +426,9 @@ export const getActivityDetails = (activity: ActivityType, settings: Settings | 
           value: t(bottleType)
         });
       }
+      if (activity.type === 'BOTTLE' && (activity as any).formulaBrand) {
+        details.push({ label: t('Formula Brand'), value: (activity as any).formulaBrand });
+      }
 
       // Show reaction for all feed types if flagged
       if ((activity as any).hadReaction) {

@@ -24,6 +24,7 @@ import { PhotoAttachments } from '@/src/components/ui/photo-attachments';
 import { uploadPhotos, linkPhoto, unlinkPhoto, fetchPhotos, fetchPhotosEnabled } from '@/src/utils/photoClientApi';
 import { cacheDefaultBottleUnit, readCachedDefaultBottleUnit } from '@/src/utils/defaultBottleUnit';
 import { bottlePrefill } from '@/src/utils/lastEntryPrefill';
+import { showsFormulaBrand } from '@/src/utils/formulaBrand';
 import './feed-form.css';
 
 // Import subcomponents
@@ -94,6 +95,7 @@ export default function FeedForm({
     reactionDescription: '',
     reactionCause: '',
     bottleType: '',
+    formulaBrand: '',
     breastMilkAmount: '',
     formulaAmount: '',
     feedDuration: 0, // Duration in seconds for breastfeeding timer
@@ -394,6 +396,7 @@ export default function FeedForm({
         reactionDescription: (activity as any).reactionDescription || '',
         reactionCause: (activity as any).reactionCause || '',
         bottleType: activityBottleType,
+        formulaBrand: (activity as any).formulaBrand || '',
         breastMilkAmount: activityBottleType === 'Formula/Breast' && activityBmAmount != null
           ? activityBmAmount.toString() : '',
         formulaAmount: activityBottleType === 'Formula/Breast' && activityBmAmount != null && activity.amount != null
@@ -671,6 +674,7 @@ export default function FeedForm({
         reactionDescription: '',
         reactionCause: '',
         bottleType: '',
+        formulaBrand: '',
         breastMilkAmount: '',
         formulaAmount: '',
         feedDuration: 0,
@@ -771,6 +775,8 @@ export default function FeedForm({
         breastMilkAmount: parseFloat(formData.breastMilkAmount || '0'),
       }),
       ...(formData.type === 'BOTTLE' && formData.bottleType && { bottleType: formData.bottleType }),
+      // Always sent for bottles so switching away from formula clears a stale brand
+      ...(formData.type === 'BOTTLE' && { formulaBrand: showsFormulaBrand(formData.bottleType) ? formData.formulaBrand : '' }),
       ...(formData.notes && { notes: formData.notes }),
       // Always sent so editing can clear a previously flagged reaction
       hadReaction: formData.hadReaction,
@@ -925,6 +931,7 @@ export default function FeedForm({
       reactionDescription: '',
       reactionCause: '',
       bottleType: '',
+      formulaBrand: '',
       breastMilkAmount: '',
       formulaAmount: '',
       feedDuration: 0,
@@ -1499,6 +1506,8 @@ export default function FeedForm({
                 onBreastMilkDecrement={decrementBreastMilkAmount}
                 onFormulaIncrement={incrementFormulaAmount}
                 onFormulaDecrement={decrementFormulaAmount}
+                formulaBrand={formData.formulaBrand}
+                onFormulaBrandChange={(formulaBrand) => setFormData(prev => ({ ...prev, formulaBrand }))}
               />
             )}
             

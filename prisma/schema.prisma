@@ -432,6 +432,7 @@ model FeedLog {
   reactionDescription String? // Description of the reaction (redness, swelling, ...)
   reactionCause String? // What caused the reaction (e.g. a formula name like "Similac")
   bottleType   String? // Type of bottle feed: formula, breast milk, formula/breast, milk, other
+  formulaBrand String? // Formula brand for bottle feeds that contain formula (free text, suggested from past entries)
   breastMilkAmount Float? // Breast milk amount used (for Formula/Breast mixed feeds)
   sessionId    String? // Groups breast feeds into one nursing session; a unique value opts a feed out of heuristic grouping
   sourcePumpId String? @unique // Links an automatic breast-milk feed to the pump session that created it
