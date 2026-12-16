@@ -11,7 +11,10 @@ Keycloak, Pocket ID, ...) instead of typing their login ID and PIN. It is off un
 - The PIN login stays. The family login page shows a **Sign in with SSO** button under
   the PIN pad.
 - The system caretaker (login ID `00`) can never be linked.
-- Inside the native app the button is hidden: the app has its own login.
+- Inside the native app the web button is hidden: the app has its own **Sign in with SSO** on its
+  "Connect to a family" screen (fork of mobile-app-v1). It runs the flow in the system browser
+  (Safari / Custom Tab, so passkeys work) and comes back on `sprouttrack://sso`. See
+  "Native app" below. The IdP needs no extra redirect URI: the callback is still the server's.
 
 ## Environment variables
 
@@ -96,3 +99,20 @@ same-origin `POST`. The fragment only carries `ok`, `error` or `locked`.
 Every failure (bad state, token checks, no linked caretaker, replayed handoff) counts
 toward the shared IP lockout (3 failures = 5 minutes) and shows one generic message on
 the login page, so the page does not say whether an identity is linked.
+
+## Native app
+
+1. The shell makes its own PKCE pair and opens
+   `/api/auth/oidc/start?family=<slug>&app=<S256 challenge>` in the system browser.
+2. The callback verifies the IdP as above, then, instead of the handoff cookie, redirects
+   to `sprouttrack://sso?code=<signed, 60 s>` (failures: `?error=error|locked`). The code
+   carries the identity, family, a `jti` and the app's challenge.
+3. The shell closes the browser and `POST`s `/api/auth/oidc/exchange` with
+   `{ "code", "verifier" }`. The server checks `S256(verifier)` against the challenge in the
+   code and burns the `jti` like the cookie handoff, so a code another app intercepts on the
+   custom scheme is useless without the verifier. The session then goes into the WebView like
+   a PIN login, and the shell registers native push with it.
+
+The access token lifetime (`AUTH_LIFE`) decides how often the app goes back to the IdP: when
+the WebView's session ends, the shell runs SSO again (no prompt while the IdP session lasts).
+
