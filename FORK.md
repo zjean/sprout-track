@@ -17,7 +17,7 @@ Goal: stay as close to upstream as possible, so syncing never conflicts.
 
 - `fork-sync.yml` runs every Monday and **fails** when upstream has a release not yet merged. That failure email is the trigger.
 - In Claude Code, run `/sync-upstream`. It merges the release locally, checks migrations, translations and the ledger, builds, and pushes after your OK.
-- Release: `gh release create <upstream>-zj.<n>` (e.g. `1.6.8-zj.1`) → `fork-image.yml` builds `ghcr.io/zjean/sprout-track:<tag>` and `:latest`.
+- Release: `gh release create <upstream>-zj.<n>` (e.g. `1.6.8-zj.1`) → `fork-image.yml` builds `ghcr.io/zjean/sprout-track:<upstream>` (e.g. `:1.6.8`, moves with each `-zj.<n>`) and `:latest`.
 
 ## Fork-only files
 
