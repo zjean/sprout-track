@@ -318,6 +318,7 @@ model Caretaker {
   language    String?   @default("en") // language or locale code (e.g., "en", "pt-PT", "zh-CN")
   badgeColor  String? // Timeline badge color id (e.g. "teal"); null = neutral gray
   lastSeenVersion String?
+  oidcSubject String? // OIDC identity (e.g. Authelia username) linked by an admin; null = no SSO login
   createdAt   DateTime  @default(now())
   updatedAt   DateTime  @updatedAt
   deletedAt   DateTime?
@@ -359,6 +360,7 @@ model Caretaker {
   foodLogs      FoodLog[]
   babyAllergens BabyAllergen[]
 
+  @@unique([familyId, oidcSubject])
   @@index([deletedAt])
   @@index([familyId])
   @@index([accountId])

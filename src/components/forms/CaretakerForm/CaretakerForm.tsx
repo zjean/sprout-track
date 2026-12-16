@@ -22,6 +22,7 @@ import { useToast } from '@/src/components/ui/toast';
 import { handleExpirationError } from '@/src/lib/expiration-error-handler';
 import { useLocalization } from '@/src/context/localization';
 import { CARETAKER_BADGE_COLORS, getBadgeColorOption } from '@/src/constants/caretakerBadge';
+import { useOidcConfig } from '@/src/hooks/useOidcConfig';
 
 // Extended type to include the loginId field
 interface Caretaker extends PrismaCaretaker {
@@ -46,6 +47,7 @@ const defaultFormData = {
   inactive: false,
   securityPin: '',
   badgeColor: '', // '' = None (neutral gray badge)
+  oidcSubject: '', // '' = not linked to an SSO identity
 };
 
 export default function CaretakerForm({
@@ -66,6 +68,7 @@ export default function CaretakerForm({
   const [isFirstCaretaker, setIsFirstCaretaker] = useState(false);
   const [existingCaretakers, setExistingCaretakers] = useState<string[]>([]);
   const [loginIdError, setLoginIdError] = useState('');
+  const { enabled: ssoEnabled } = useOidcConfig(isOpen);
 
   // Reset form when form opens/closes or caretaker changes
   useEffect(() => {
@@ -78,6 +81,7 @@ export default function CaretakerForm({
         inactive: caretaker.inactive || false,
         securityPin: '', // never pre-filled — PINs are not returned by the API; blank means "keep current"
         badgeColor: (caretaker as { badgeColor?: string | null }).badgeColor || '',
+        oidcSubject: caretaker.oidcSubject || '',
       });
       setConfirmPin('');
       setIsFirstCaretaker(false);
@@ -269,6 +273,10 @@ export default function CaretakerForm({
       if (isEditing && !formData.securityPin) {
         delete requestBody.securityPin;
       }
+      // Only touch the SSO link when SSO is configured (the field is hidden otherwise)
+      if (!ssoEnabled) {
+        delete requestBody.oidcSubject;
+      }
 
       const response = await fetch('/api/caretaker', {
         method: isEditing ? 'PUT' : 'POST',
@@ -436,6 +444,16 @@ export default function CaretakerForm({
                 }} />
             </div>
           </div>
+          {ssoEnabled && (
+            <div>
+              <label className="sb-fl" htmlFor="sbCtSso">
+                {t('SSO username')} <span className="sb-fl-opt">({t('optional')})</span>
+              </label>
+              <input id="sbCtSso" className="sb-fi" autoComplete="off" value={formData.oidcSubject}
+                onChange={(e) => setFormData({ ...formData, oidcSubject: e.target.value })} />
+              <p className="sb-fh">{t('The username they use at your identity provider (for example Authelia). Leave blank to turn off SSO for them.')}</p>
+            </div>
+          )}
           <label className="sb-fcheck">
             <input type="checkbox" checked={formData.inactive} disabled={isFirstCaretaker}
               onChange={(e) => setFormData({ ...formData, inactive: e.target.checked })} />
@@ -632,6 +650,21 @@ export default function CaretakerForm({
               required={!isEditing}
             />
           </div>
+          {ssoEnabled && (
+            <div>
+              <label htmlFor={`${formId}-oidcSubject`} className="form-label">{t('SSO username')}</label>
+              <Input
+                id={`${formId}-oidcSubject`}
+                value={formData.oidcSubject}
+                onChange={(e) => setFormData({ ...formData, oidcSubject: e.target.value })}
+                className="w-full"
+                autoComplete="off"
+              />
+              <p className="text-xs text-gray-500 mt-1">
+                {t('The username they use at your identity provider (for example Authelia). Leave blank to turn off SSO for them.')}
+              </p>
+            </div>
+          )}
 
           {error && (
             <div className="text-sm text-red-500 font-medium">{error}</div>

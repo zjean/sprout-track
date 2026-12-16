@@ -369,6 +369,7 @@ const FamilyPeopleTab: React.FC<FamilyPeopleTabProps> = ({
           language: (selectedCaretaker as any).language || 'en',
           lastSeenVersion: (selectedCaretaker as any).lastSeenVersion || null,
           badgeColor: (selectedCaretaker as any).badgeColor ?? null,
+          oidcSubject: (selectedCaretaker as any).oidcSubject ?? null,
           createdAt: new Date(),
           updatedAt: new Date(),
           deletedAt: null,

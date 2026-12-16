@@ -8,6 +8,7 @@ import { toCaretakerResponse } from '../utils/caretaker';
 import { hashPin } from '../utils/pin-utils';
 import { resolveFamilyScope } from '../utils/family-scope';
 import { isValidBadgeColorId } from '@/src/constants/caretakerBadge';
+import { normalizeOidcIdentity } from '../utils/oidc';
 
 // Coerce a client-supplied badge color to a known id or null, in place. Only
 // touches the object when the key is present so PUT can omit it to leave it unchanged.
@@ -15,6 +16,19 @@ function sanitizeBadgeColor(data: { badgeColor?: string | null }) {
   if ('badgeColor' in data) {
     data.badgeColor = isValidBadgeColorId(data.badgeColor) ? data.badgeColor : null;
   }
+}
+
+// SSO link: stored normalized (blank = unlinked); one caretaker per identity per family.
+async function oidcSubjectConflict(data: { oidcSubject?: string | null }, familyId: string | null | undefined, exceptId?: string) {
+  if (!('oidcSubject' in data)) return null;
+  data.oidcSubject = normalizeOidcIdentity(data.oidcSubject);
+  if (!data.oidcSubject) return null;
+  const taken = await prisma.caretaker.findFirst({
+    where: { familyId, oidcSubject: data.oidcSubject, ...(exceptId ? { id: { not: exceptId } } : {}) },
+  });
+  return taken
+    ? NextResponse.json<ApiResponse<null>>({ success: false, error: 'This SSO username is already linked to another caretaker in this family.' }, { status: 400 })
+    : null;
 }
 
 async function postHandler(req: NextRequest, authContext: AuthResult) {
@@ -75,7 +89,10 @@ async function postHandler(req: NextRequest, authContext: AuthResult) {
       );
     }
 
-    const createData = pickFields(body, ['loginId', 'name', 'type', 'role', 'inactive', 'securityPin', 'badgeColor']);
+    const oidcConflict = await oidcSubjectConflict(body, targetFamilyId);
+    if (oidcConflict) return oidcConflict;
+
+    const createData = pickFields(body, ['loginId', 'name', 'type', 'role', 'inactive', 'securityPin', 'badgeColor', 'oidcSubject']);
     if (createData.securityPin) {
       // PINs are stored hashed, never in plaintext
       createData.securityPin = hashPin(createData.securityPin);
@@ -194,7 +211,12 @@ async function putHandler(req: NextRequest, authContext: AuthResult) {
       }
     }
 
-    const updateFields = pickFields(updateData, ['loginId', 'name', 'type', 'role', 'inactive', 'securityPin', 'badgeColor']);
+    // The system caretaker can never be linked to an SSO identity
+    if (existingCaretaker.loginId === '00') delete updateData.oidcSubject;
+    const oidcConflict = await oidcSubjectConflict(updateData, targetFamilyId, id);
+    if (oidcConflict) return oidcConflict;
+
+    const updateFields = pickFields(updateData, ['loginId', 'name', 'type', 'role', 'inactive', 'securityPin', 'badgeColor', 'oidcSubject']);
     if (updateFields.securityPin) {
       // PINs are stored hashed, never in plaintext
       updateFields.securityPin = hashPin(updateFields.securityPin);
@@ -283,7 +305,7 @@ async function deleteHandler(req: NextRequest, authContext: AuthResult) {
 
     await prisma.caretaker.update({
       where: { id },
-      data: { deletedAt: new Date() },
+      data: { deletedAt: new Date(), oidcSubject: null },
     });
 
     // Also remove the FamilyMember association for regular caretakers only

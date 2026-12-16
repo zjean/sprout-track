@@ -37,6 +37,11 @@ You do not need to create the `.env` file manually. The setup process handles it
 | `REFRESH_TOKEN_LIFE` | `"604800"` (7 days) | Refresh token lifetime in seconds. Uses a sliding window: resets on each refresh. This is the max gap of inactivity before requiring re-login. |
 | `IDLE_TIME` | `"604800"` (7 days) | Legacy idle timeout. Aligned with `REFRESH_TOKEN_LIFE` automatically. |
 | `COOKIE_SECURE` | `"false"` | Set to `"true"` to require HTTPS for cookies. The app will only work over HTTPS when enabled. |
+| `OIDC_ISSUER` | (unset) | OIDC issuer URL. Set it to enable caretaker single sign-on; unset = off. See [oidc-sso.md](oidc-sso.md). |
+| `OIDC_CLIENT_ID` | (unset) | OIDC client ID. Required with `OIDC_ISSUER`. |
+| `OIDC_CLIENT_SECRET` | (unset) | OIDC client secret. Required with `OIDC_ISSUER`. |
+| `OIDC_CLAIM` | `"preferred_username"` | Claim matched against a caretaker's SSO username (`email` also works). |
+| `OIDC_BUTTON_LABEL` | (unset) | Text of the SSO button on the login page. |
 
 ### Encryption
 
@@ -52,7 +57,7 @@ You do not need to create the `.env` file manually. The setup process handles it
 | `NOTIFICATION_CRON_SECRET` | Auto-generated | Bearer token securing the notification cron endpoint. Generated automatically if missing (only when `ENABLE_NOTIFICATIONS` is `"true"`). |
 | `NOTIFICATION_DEBUG` | `"false"` | Set to `"true"` to log every notification cron run in detail (timer checks per baby, cleanup steps). Otherwise a run only logs what it did: notifications sent, records deleted, warnings and errors. |
 | `NOTIFICATION_LOG_RETENTION_DAYS` | `"30"` | Currently unused -- passed through by `docker-compose.yml` but nothing in the app reads it. Log retention is controlled by the notification settings in the Family Manager UI (stored in the database). |
-| `APP_URL` | -- | Full base URL for the app (e.g., `https://baby.example.com`). Used by the cron job to call notification APIs. |
+| `APP_URL` | -- | Full base URL for the app (e.g., `https://baby.example.com`). Used by the cron job to call notification APIs, and for the OIDC redirect URI. |
 | `ROOT_DOMAIN` | -- | Domain name (e.g., `baby.example.com`). Used to construct `APP_URL` if not set directly. |
 | `VAPID_PUBLIC_KEY` | -- | VAPID public key (Docker passthrough). Normally managed in the database via the admin UI. |
 | `VAPID_PRIVATE_KEY` | -- | VAPID private key (Docker passthrough). Normally managed in the database via the admin UI. |
