@@ -4,6 +4,8 @@ import { useState, useEffect, useCallback } from 'react';
 import { ActiveBreastFeedResponse } from '@/app/api/types';
 import { useLocalization } from '@/src/context/localization';
 import { ArrowLeftRight, Pause, Play, Square } from 'lucide-react';
+import { shouldKeepAwakeDuringFeed } from '@/src/utils/breastfeedWakeLock';
+import KeepScreenAwake from './KeepScreenAwake';
 import './active-feed-banner.css';
 
 interface ActiveFeedBannerProps {
@@ -82,6 +84,7 @@ export default function ActiveFeedBanner({
       className="active-feed-banner p-2 cursor-pointer transition-all"
       onClick={onOpenForm}
     >
+      {shouldKeepAwakeDuringFeed(activeFeed) && <KeepScreenAwake />}
       <div className={`banner-inner-card rounded-xl p-4 mx-3 shadow-md ${
         activeFeed.isPaused ? 'banner-inner-paused' : 'banner-inner-active'
       }`}>
