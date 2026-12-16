@@ -114,7 +114,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
 
     // Process date fields - convert to UTC
     const data = {
-      ...pickFields(body, ['babyId', 'bathType', 'soapUsed', 'shampooUsed', 'notes']),
+      ...pickFields(body, ['bathType', 'soapUsed', 'shampooUsed', 'notes']),
       ...(body.time ? { time: toUTC(body.time) } : {}),
     };
 

@@ -119,6 +119,15 @@ describe('classifyFailedMigration', () => {
     expect(classifyFailedMigration(fixture(), '20261203000000_add_feed_quality', migrationsDir)).toBe('rolled-back');
   });
 
+  it('never marks a mixed script applied, even when its columns exist (SQLite is not transactional)', () => {
+    fs.mkdirSync(path.join(migrationsDir, '20261204000000_mixed'), { recursive: true });
+    fs.writeFileSync(
+      path.join(migrationsDir, '20261204000000_mixed', 'migration.sql'),
+      'ALTER TABLE "Settings" ADD COLUMN "showCalendarEventsInTimeline" BOOLEAN NOT NULL DEFAULT false;\nCREATE INDEX "x" ON "Settings"("familyId");'
+    );
+    expect(classifyFailedMigration(fixture(), '20261204000000_mixed', migrationsDir)).toBe('rolled-back');
+  });
+
   it('marks migrations without ADD COLUMN rolled-back', () => {
     expect(classifyFailedMigration(fixture(), '20261202000000_move_night_sleep_window_to_baby', migrationsDir)).toBe('rolled-back');
   });

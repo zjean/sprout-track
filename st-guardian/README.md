@@ -36,6 +36,7 @@ ST_GUARDIAN_KEY=your-secret-key ST_APP_DIR=/path/to/sprout-track node index.js
 | Variable | Default | Description |
 |---|---|---|
 | `ST_GUARDIAN_PORT` | `3001` | Port guardian listens on |
+| `ST_GUARDIAN_HOST` | `0.0.0.0` | Address guardian listens on. Use `127.0.0.1` to make it reachable from this machine only |
 | `ST_APP_HOST` | `127.0.0.1` | Host the app runs on: a hostname, IPv4 or IPv6 address. Any non-loopback value enables [Remote Mode](#remote-mode) |
 | `ST_APP_PORT` | `3000` | Port the Next.js app runs on |
 | `ST_GUARDIAN_KEY` | *(required)* | API key for authenticated management endpoints |
@@ -70,7 +71,7 @@ Pass the key as a query parameter or header:
 
 ```bash
 # Query parameter
-curl -X POST "http://localhost:3001/maintenance?key=YOUR_KEY"
+curl -X POST -H "x-guardian-key: YOUR_KEY" "http://localhost:3001/maintenance"
 
 # Header
 curl -X POST http://localhost:3001/maintenance -H "X-Guardian-Key: YOUR_KEY"
@@ -78,30 +79,30 @@ curl -X POST http://localhost:3001/maintenance -H "X-Guardian-Key: YOUR_KEY"
 
 **POST /maintenance** — Enable maintenance mode
 ```bash
-curl -X POST "http://localhost:3001/maintenance?key=KEY" \
+curl -X POST -H "x-guardian-key: KEY" "http://localhost:3001/maintenance" \
   -H "Content-Type: application/json" \
   -d '{"message": "Updating to v2.0..."}'
 ```
 
 **DELETE /maintenance** — Disable maintenance mode
 ```bash
-curl -X DELETE "http://localhost:3001/maintenance?key=KEY"
+curl -X DELETE -H "x-guardian-key: KEY" "http://localhost:3001/maintenance"
 ```
 
 **POST /update** — Trigger deployment
 ```bash
-curl -X POST "http://localhost:3001/update?key=KEY"
+curl -X POST -H "x-guardian-key: KEY" "http://localhost:3001/update"
 ```
 Returns 202 with `{"pollUrl": "/update/status"}`. Automatically enters maintenance mode, runs `deployment.sh`, and exits maintenance when the app is healthy.
 
 **GET /update/status** — Check update progress
 ```bash
-curl "http://localhost:3001/update/status?key=KEY"
+curl -H "x-guardian-key: KEY" "http://localhost:3001/update/status"
 ```
 
 **GET /logs** — Read application logs
 ```bash
-curl "http://localhost:3001/logs?key=KEY&lines=50"
+curl -H "x-guardian-key: KEY" "http://localhost:3001/logs?lines=50"
 ```
 
 ## Docker Mode

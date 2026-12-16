@@ -45,7 +45,7 @@ async function handler(
       select: { id: true, securityPin: true },
     });
 
-    const valid = !!settings && verifyPin(pin, settings.securityPin);
+    const valid = (await verifyPin(pin, settings?.securityPin)) && !!settings;
 
     // Migrate a legacy plaintext PIN to a hash on successful verification
     if (valid && settings && !isHashedPin(settings.securityPin)) {

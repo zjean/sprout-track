@@ -1403,7 +1403,8 @@ process.on('SIGINT', () => shutdown('SIGINT'));
 
   // Loopback only: the guardian is only ever called by the app on the same
   // host (127.0.0.1), never exposed to the network.
-  server.listen(CONFIG.guardianPort, '127.0.0.1', () => {
+  // Guardian is the public-facing proxy (3001 -> 3000); set ST_GUARDIAN_HOST=127.0.0.1 to keep it local-only
+  server.listen(CONFIG.guardianPort, process.env.ST_GUARDIAN_HOST || '0.0.0.0', () => {
     log(`Listening on 127.0.0.1:${CONFIG.guardianPort}`);
   });
 })();

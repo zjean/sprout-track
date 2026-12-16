@@ -131,7 +131,8 @@ export async function GET(
     const isSaas = (process.env.DEPLOYMENT_MODE || 'selfhosted') === 'saas';
     if (isSaas) {
       const auth = await getAuthenticatedUser(req);
-      if (!auth.authenticated) {
+      // Other families' users learn no more than an anonymous caller
+      if (!auth.authenticated || (auth.familyId !== family.id && !auth.isSysAdmin)) {
         return NextResponse.json({ success: true, data: { slug, exists: true } });
       }
     }

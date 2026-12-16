@@ -59,32 +59,26 @@ export async function checkIpLockout(ip: string): Promise<{ locked: boolean; rem
 export async function recordFailedAttempt(ip: string): Promise<{ locked: boolean; remainingTime: number }> {
   await cleanupExpired();
   try {
-    const existing = await prisma.securityEvent.findUnique({
+    // Atomic increment: concurrent bad attempts can't all read the same count
+    const row = await prisma.securityEvent.upsert({
       where: { kind_key: { kind: KIND, key: ip } },
+      create: { kind: KIND, key: ip, count: 1, locked: false, expiresAt: new Date(Date.now() + LOCKOUT_DURATION) },
+      update: { count: { increment: 1 } },
     });
 
     // Already locked and lockout still active
-    if (existing?.locked && existing.expiresAt.getTime() > Date.now()) {
-      return { locked: true, remainingTime: existing.expiresAt.getTime() - Date.now() };
+    if (row.locked && row.expiresAt.getTime() > Date.now()) {
+      return { locked: true, remainingTime: row.expiresAt.getTime() - Date.now() };
     }
 
-    const count = (existing?.count ?? 0) + 1;
-
-    if (count >= MAX_ATTEMPTS) {
-      const expiresAt = new Date(Date.now() + LOCKOUT_DURATION);
-      await prisma.securityEvent.upsert({
+    if (row.count >= MAX_ATTEMPTS) {
+      await prisma.securityEvent.update({
         where: { kind_key: { kind: KIND, key: ip } },
-        create: { kind: KIND, key: ip, count: 0, locked: true, expiresAt },
-        update: { count: 0, locked: true, expiresAt },
+        data: { count: 0, locked: true, expiresAt: new Date(Date.now() + LOCKOUT_DURATION) },
       });
       return { locked: true, remainingTime: LOCKOUT_DURATION };
     }
 
-    await prisma.securityEvent.upsert({
-      where: { kind_key: { kind: KIND, key: ip } },
-      create: { kind: KIND, key: ip, count, locked: false, expiresAt: new Date(Date.now() + LOCKOUT_DURATION) },
-      update: { count, locked: false },
-    });
     return { locked: false, remainingTime: 0 };
   } catch (error) {
     console.error('recordFailedAttempt error:', error);

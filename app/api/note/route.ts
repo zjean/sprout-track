@@ -116,7 +116,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
 
     // Convert time to UTC if provided
     const data = {
-      ...pickFields(body, ['babyId', 'content', 'category']),
+      ...pickFields(body, ['content', 'category']),
       ...(body.time ? { time: toUTC(body.time) } : {}),
     };
 

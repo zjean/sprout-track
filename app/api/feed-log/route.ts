@@ -163,7 +163,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
       ...(body.reactionCause !== undefined
         ? { reactionCause: body.reactionCause && body.reactionCause.trim() ? body.reactionCause : null }
         : {}),
-      ...pickFields(body, ['babyId', 'type', 'amount', 'unitAbbr', 'side', 'food', 'sessionId', 'pauseDuration']),
+      ...pickFields(body, ['type', 'amount', 'unitAbbr', 'side', 'food', 'sessionId', 'pauseDuration']),
     };
 
     const feedLog = await prisma.feedLog.update({

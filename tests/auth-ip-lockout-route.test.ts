@@ -2,6 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 const mocks = vi.hoisted(() => {
+  // Mirrors Prisma's atomic number ops ({ increment: n }) on update data
+  const applyUpdate = (cur: any, data: any) =>
+    Object.fromEntries(Object.entries(data).map(([f, v]: [string, any]) =>
+      [f, v && typeof v === 'object' && 'increment' in v ? (cur[f] ?? 0) + v.increment : v]));
   const store = new Map<string, { kind: string; key: string; count: number; locked: boolean; expiresAt: Date }>();
   return {
     store,
@@ -11,14 +15,14 @@ const mocks = vi.hoisted(() => {
         upsert: vi.fn(async ({ where, create, update }: any) => {
           const k = `${where.kind_key.kind}:${where.kind_key.key}`;
           const cur = store.get(k);
-          const row = cur ? { ...cur, ...update } : { ...create };
+          const row = cur ? { ...cur, ...applyUpdate(cur, update) } : { ...create };
           store.set(k, row);
           return row;
         }),
         update: vi.fn(async ({ where, data }: any) => {
           const k = `${where.kind_key.kind}:${where.kind_key.key}`;
           const cur = store.get(k);
-          const row = cur ? { ...cur, ...data } : null;
+          const row = cur ? { ...cur, ...applyUpdate(cur, data) } : null;
           if (row) store.set(k, row);
           return row;
         }),

@@ -93,8 +93,14 @@ function tableHasColumn(db, table, column) {
 function classifyFailedMigration(db, migrationName, migrationsDir) {
   const sqlPath = path.join(migrationsDir, migrationName, 'migration.sql');
   if (!fs.existsSync(sqlPath)) return 'rolled-back';
-  const adds = parseAddColumns(fs.readFileSync(sqlPath, 'utf8'));
+  const sql = fs.readFileSync(sqlPath, 'utf8');
+  const adds = parseAddColumns(sql);
   if (adds.length === 0) return 'rolled-back';
+  // SQLite migrations are NOT transactional: only a script made purely of ADD COLUMNs
+  // is fully applied when its columns exist. Anything else is retried, so a partial
+  // run fails loudly instead of being marked applied with its later statements skipped.
+  const statements = sql.replace(/--.*$/gm, '').split(';').map((x) => x.trim()).filter(Boolean);
+  if (statements.length !== adds.length) return 'rolled-back';
   const allExist = adds.every((a) => tableHasColumn(db, a.table, a.column));
   return allExist ? 'applied' : 'rolled-back';
 }

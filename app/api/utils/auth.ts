@@ -199,14 +199,14 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<AuthResult
         return { authenticated: false, error: 'Invalid token format' };
       }
 
-      // Check if token is blacklisted
-      if (await isTokenBlacklisted(token)) {
-        return { authenticated: false, error: 'Token has been invalidated' };
-      }
-
       try {
         // Verify and decode the token
         const decoded = jwt.verify(token, getJwtSecret()) as any;
+
+        // Check the blacklist only for validly signed tokens, so garbage/expired tokens never hit the DB
+        if (await isTokenBlacklisted(token)) {
+          return { authenticated: false, error: 'Token has been invalidated' };
+        }
         
         // Handle setup authentication tokens
         if (decoded.isSetupAuth && decoded.setupToken) {

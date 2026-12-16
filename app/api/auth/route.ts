@@ -233,7 +233,7 @@ export async function POST(req: NextRequest) {
 
     // Handle SYSTEM authentication type
     if (authType === 'SYSTEM') {
-      if (verifyPin(securityPin, settings.securityPin)) {
+      if (await verifyPin(securityPin, settings.securityPin)) {
         // Find the system caretaker to get family information
         let systemCaretaker = await prisma.caretaker.findFirst({
           where: {
@@ -439,7 +439,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (caretaker && verifyPin(securityPin, caretaker.securityPin)) {
+      if ((await verifyPin(securityPin, caretaker?.securityPin)) && caretaker) {
         // Create JWT token for caretaker
         // Include subscription data for family context checking
         let tokenData: any = {
