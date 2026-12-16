@@ -28,6 +28,11 @@ Goal: stay as close to upstream as possible, so syncing never conflicts.
 | `.github/workflows/fork-sync.yml` | Weekly check for new upstream releases |
 | `.claude/skills/sync-upstream/SKILL.md` | Claude Code skill that does the merge |
 
+## One-way doors
+
+- **Hashed PINs** (Simkimdm security merge): every PIN is re-hashed (`pbkdf2$...`) on its next login. The upstream image compares plaintext, so rolling back to it locks those users out. Back up `/db` before an upgrade, and restore that backup to roll back.
+- **ENC_SALT**: values encrypted after the upgrade (admin password, email secrets) can't be decrypted by the upstream image.
+
 ## Carried patches
 
 Commits to upstream files that upstream does not have yet.
@@ -44,3 +49,4 @@ Commits to upstream files that upstream does not have yet.
 | `97b4aaa1` | see PR | feat(potty): add a potty log for potty training and EC | [#324](https://github.com/Oak-and-Sprout/sprout-track/pull/324) | carried |
 | `b08291f8` | see PR | feat(feeds): link a bottle top-up to its nursing session | [#325](https://github.com/Oak-and-Sprout/sprout-track/pull/325) | carried |
 | `06a4cfd5` | see branch | Unreleased upstream `oct-2026-rc2` (week-start setting), base of the PRs above | in `oct-2026-rc2` | carried |
+| `913cd023` (merge) | Dockerfile, docker-startup.sh, app/api/auth + utils, prisma (2 migrations), st-guardian | Simkimdm image size (#282), rootless (#175) and security hardening, reviewed and fixed. Not upstreamed. | none yet | carried |
