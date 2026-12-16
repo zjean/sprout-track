@@ -24,7 +24,7 @@ const ContactsTab: React.FC<ContactsTabProps> = ({
   return (
     <div className={cn(styles.contactsContainer, "baby-quick-info-contacts-container")}>
       <h3 className={cn(styles.sectionTitle, "baby-quick-info-section-title")}>
-        {selectedBaby.firstName}{t('\'s Contacts')}
+        {t("{name}'s Contacts").replace('{name}', selectedBaby.firstName)}
       </h3>
       
       {contacts && contacts.length > 0 ? (

@@ -84,7 +84,7 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               </div>
               <div className={cn(styles.activityContent, "baby-quick-info-activity-content")}>
                 <div className={cn(styles.activityTitle, "baby-quick-info-activity-title")}>
-                  {selectedBaby.firstName}{t('\'s last poop was')} {formatRelativeTime(lastActivities.lastPoopDiaper.time)}
+                  {t("{name}'s last poop was").replace('{name}', selectedBaby.firstName)} {formatRelativeTime(lastActivities.lastPoopDiaper.time)}
                 </div>
               </div>
             </div>
@@ -102,7 +102,7 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               </div>
               <div className={cn(styles.activityContent, "baby-quick-info-activity-content")}>
                 <div className={cn(styles.activityTitle, "baby-quick-info-activity-title")}>
-                  {selectedBaby.firstName}{t('\'s last bath was')} {formatRelativeTime(lastActivities.lastBath.time)}
+                  {t("{name}'s last bath was").replace('{name}', selectedBaby.firstName)} {formatRelativeTime(lastActivities.lastBath.time)}
                 </div>
                 <div className={cn(styles.activityTime, "baby-quick-info-activity-time")}>
                   {lastActivities.lastBath.soapUsed ? 'With soap' : 'Without soap'}
@@ -123,7 +123,7 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               </div>
               <div className={cn(styles.activityContent, "baby-quick-info-activity-content")}>
                 <div className={cn(styles.activityTitle, "baby-quick-info-activity-title")}>
-                  {selectedBaby.firstName}{t('\'s height:')} <span className={cn(styles.relativeTime)}>{lastActivities.lastMeasurements.height.value} {lastActivities.lastMeasurements.height.unit}</span>
+                  {t("{name}'s height:").replace('{name}', selectedBaby.firstName)} <span className={cn(styles.relativeTime)}>{lastActivities.lastMeasurements.height.value} {lastActivities.lastMeasurements.height.unit}</span>
                 </div>
                 <div className={cn(styles.activityTime, "baby-quick-info-activity-time")}>
                   {formatRelativeTime(lastActivities.lastMeasurements.height.date)}
@@ -144,7 +144,7 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               </div>
               <div className={cn(styles.activityContent, "baby-quick-info-activity-content")}>
                 <div className={cn(styles.activityTitle, "baby-quick-info-activity-title")}>
-                  {selectedBaby.firstName}{t('\'s weight:')} <span className={cn(styles.relativeTime)}>{formatWeightDisplay(lastActivities.lastMeasurements.weight.value, lastActivities.lastMeasurements.weight.unit)}</span>
+                  {t("{name}'s weight:").replace('{name}', selectedBaby.firstName)} <span className={cn(styles.relativeTime)}>{formatWeightDisplay(lastActivities.lastMeasurements.weight.value, lastActivities.lastMeasurements.weight.unit)}</span>
                 </div>
                 <div className={cn(styles.activityTime, "baby-quick-info-activity-time")}>
                   {formatRelativeTime(lastActivities.lastMeasurements.weight.date)}
@@ -165,7 +165,7 @@ const NotificationsTab: React.FC<NotificationsTabProps> = ({
               </div>
               <div className={cn(styles.activityContent, "baby-quick-info-activity-content")}>
                 <div className={cn(styles.activityTitle, "baby-quick-info-activity-title")}>
-                  {selectedBaby.firstName}{t('\'s head circumference:')} <span className={cn(styles.relativeTime)}>{lastActivities.lastMeasurements.headCircumference.value} {lastActivities.lastMeasurements.headCircumference.unit}</span>
+                  {t("{name}'s head circumference:").replace('{name}', selectedBaby.firstName)} <span className={cn(styles.relativeTime)}>{lastActivities.lastMeasurements.headCircumference.value} {lastActivities.lastMeasurements.headCircumference.unit}</span>
                 </div>
                 <div className={cn(styles.activityTime, "baby-quick-info-activity-time")}>
                   {formatRelativeTime(lastActivities.lastMeasurements.headCircumference.date)}

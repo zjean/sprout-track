@@ -197,7 +197,7 @@ const Reports: React.FC<ReportsProps> = ({ className }) => {
       {/* Header with date range picker */}
       <div className={cn(styles.header, "reports-header")}>
         <h1 className={cn(styles.headerTitle, "reports-header-title")}>
-          {selectedBaby.firstName}{t('\'s Reports')}
+          {t("{name}'s Reports").replace('{name}', selectedBaby.firstName)}
         </h1>
 
         <div className={cn(styles.dateRangeContainer, "reports-date-range-container")}>

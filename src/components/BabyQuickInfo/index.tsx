@@ -278,7 +278,7 @@ const BabyQuickInfo: React.FC<BabyQuickInfoProps> = ({
     <FormPage
       isOpen={isOpen}
       onClose={onClose}
-      title={selectedBaby ? `${selectedBaby.firstName}${t("'s Information")}` : t('Baby Information')}
+      title={selectedBaby ? t("{name}'s Information").replace('{name}', selectedBaby.firstName) : t('Baby Information')}
       tabs={tabs}
       defaultActiveTab="notifications"
     >

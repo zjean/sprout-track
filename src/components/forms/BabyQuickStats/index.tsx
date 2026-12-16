@@ -525,7 +525,7 @@ export const BabyQuickStats: React.FC<BabyQuickStatsProps> = ({
     <FormPage
       isOpen={isOpen}
       onClose={onClose}
-      title={selectedBaby ? `${selectedBaby.firstName}${t("'s Quick Stats")}` : t("Quick Stats")}
+      title={selectedBaby ? t("{name}'s Quick Stats").replace('{name}', selectedBaby.firstName) : t("Quick Stats")}
     >
       <FormPageContent>
         <div className={quickStatsContainer()}>

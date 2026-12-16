@@ -130,7 +130,7 @@ const AllergensTab: React.FC<AllergensTabProps> = ({
   return (
     <div className={cn(styles.allergensContainer, 'baby-quick-info-allergens-container')}>
       <h3 className={cn(styles.sectionTitle, 'baby-quick-info-section-title')}>
-        {selectedBaby.firstName}{t('\'s Allergens')}
+        {t("{name}'s Allergens").replace('{name}', selectedBaby.firstName)}
       </h3>
 
       {merged.length > 0 ? (

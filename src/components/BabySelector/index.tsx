@@ -58,7 +58,7 @@ export const BabySelector: React.FC<BabySelectorProps> = ({
         type="button"
         className={babySelectorContent()}
         onClick={onOpenQuickStats}
-        aria-label={selectedBaby ? `${selectedBaby.firstName}${t("'s Quick Stats")}` : undefined}
+        aria-label={selectedBaby ? t("{name}'s Quick Stats").replace('{name}', selectedBaby.firstName) : undefined}
       >
         <div className={babySelectorNameContainer()}>
           <span className={babySelectorName()}>
