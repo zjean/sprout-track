@@ -66,3 +66,5 @@ Commits to upstream files that upstream does not have yet.
 | `50fb5a8b` | feed-log route, types, FeedForm, BottleFeedForm, Timeline, translations, prisma (1 migration) + new `formulaBrand` | formula brand on bottle feeds with suggestions ([#300](https://github.com/Oak-and-Sprout/sprout-track/issues/300)) | none yet | carried |
 | `ce71bba1` | Reports StatsTab, FeedingChartModal, monthly report route, `feedStatsUtils` | count food logs as solids in Reports and the monthly report ([#295](https://github.com/Oak-and-Sprout/sprout-track/issues/295)) | [#330](https://github.com/Oak-and-Sprout/sprout-track/pull/330) | carried |
 | `35601ab7` | FullLogFilter, translations | 6 months and 1 year quick ranges on the full log page | none (fork only) | carried |
+| `605477b4` | BabyQuickInfo, BabyQuickStats, BabySelector, Reports, translations | baby name in a {name} template instead of concatenated in front of a fragment key | none yet | carried |
+| `069966cc` | nl translations | Dutch in sentence case, u instead of je | none (fork only) | carried |
