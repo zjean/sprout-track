@@ -134,33 +134,18 @@ const FullLogFilter: React.FC<FullLogFilterProps> = ({
         </Popover>
         
         {/* Quick Filter Buttons */}
-        <div className="flex items-center gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onQuickFilter(2)}
-            className="h-7 px-2 text-white hover:bg-transparent hover:text-white/90"
-          >
-            {t('2 Days')}
-          </Button>
-          
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onQuickFilter(7)}
-            className="h-7 px-2 text-white hover:bg-transparent hover:text-white/90"
-          >
-            {t('7 Days')}
-          </Button>
-          
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => onQuickFilter(30)}
-            className="h-7 px-2 text-white hover:bg-transparent hover:text-white/90"
-          >
-            {t('30 Days')}
-          </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          {([[2, '2 Days'], [7, '7 Days'], [30, '30 Days'], [182, '6 Months'], [365, '1 Year']] as const).map(([days, label]) => (
+            <Button
+              key={days}
+              variant="ghost"
+              size="sm"
+              onClick={() => onQuickFilter(days)}
+              className="h-7 px-2 text-white hover:bg-transparent hover:text-white/90"
+            >
+              {t(label)}
+            </Button>
+          ))}
         </div>
       </div>
       
