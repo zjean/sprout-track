@@ -303,7 +303,7 @@ export const BabyQuickStats: React.FC<BabyQuickStatsProps> = ({
 
     // Count night wakings and calculate night sleep time
     let nightWakings = 0;
-    let nightSleepDaysCount = 0;
+    const nightSleepDaysCount = 0;
     
     // Track which nights we've already counted to avoid duplicates
     // Store total sleep minutes for each night

@@ -250,7 +250,8 @@ async function createActivity(body: any, { familyId, babyId }: CreateActivityTar
 
     switch (type as ActivityType) {
       case 'feed': {
-        let { feedType, amount, unitAbbr, side, food, notes, bottleType, action, duration } = body;
+        const { amount, food, notes, action, duration } = body;
+        let { feedType, unitAbbr, side, bottleType } = body;
         // Map friendly names to DB enum + bottleType
         const FEED_ALIASES: Record<string, { feedType: string; bottleType?: string }> = {
           'BREAST': { feedType: 'BREAST' },

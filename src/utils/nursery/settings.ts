@@ -154,7 +154,7 @@ function clamp(n: unknown, lo: number, hi: number, dflt: number): number {
 
 function oneOf<T extends string>(v: unknown, allowed: T[], dflt: T): T {
   if (typeof v === 'string') {
-    for (var i = 0; i < allowed.length; i++) {
+    for (let i = 0; i < allowed.length; i++) {
       if (allowed[i] === v) return v as T;
     }
   }
@@ -185,12 +185,12 @@ const CSS_BACKDROP_IDS: string[] = CSS_BACKDROPS.map(function (b) { return b.id;
 
 function normalizeAmbientPattern(v: unknown): string {
   if (typeof v === 'string') {
-    for (var i = 0; i < AMBIENT_PATTERNS.length; i++) {
+    for (let i = 0; i < AMBIENT_PATTERNS.length; i++) {
       if (AMBIENT_PATTERNS[i] === v) return v;
     }
     if (v.indexOf('sprite:') === 0) {
-      var setId = v.slice(7);
-      for (var j = 0; j < SPRITE_SET_IDS.length; j++) {
+      const setId = v.slice(7);
+      for (let j = 0; j < SPRITE_SET_IDS.length; j++) {
         if (SPRITE_SET_IDS[j] === setId) return v;
       }
     }
@@ -200,10 +200,10 @@ function normalizeAmbientPattern(v: unknown): string {
 
 function normalizeBackdrop(v: unknown): string {
   if (typeof v === 'string') {
-    for (var i = 0; i < CSS_BACKDROP_IDS.length; i++) {
+    for (let i = 0; i < CSS_BACKDROP_IDS.length; i++) {
       if (CSS_BACKDROP_IDS[i] === v) return v;
     }
-    for (var j = 0; j < RUG_IDS.length; j++) {
+    for (let j = 0; j < RUG_IDS.length; j++) {
       if (RUG_IDS[j] === v) return v;
     }
   }
@@ -221,8 +221,8 @@ function normalizeSleepLocations(v: unknown): string[] {
 
 function normalizeTapestryColors(v: unknown, palette: 'boys' | 'girls'): [string, string, string, string, string] {
   if (Array.isArray(v) && v.length === 5) {
-    var ok = true;
-    for (var i = 0; i < 5; i++) {
+    let ok = true;
+    for (let i = 0; i < 5; i++) {
       if (!isHex6(v[i])) { ok = false; break; }
     }
     if (ok) return [v[0], v[1], v[2], v[3], v[4]] as [string, string, string, string, string];
@@ -241,7 +241,7 @@ function isLegacy(raw: Record<string, unknown>): boolean {
 function migrateLegacy(raw: Record<string, unknown>): NurserySettings {
   const visibleTiles = Array.isArray(raw.visibleTiles) ? raw.visibleTiles as unknown[] : [];
   const includesTile = function (id: string): boolean {
-    for (var i = 0; i < visibleTiles.length; i++) {
+    for (let i = 0; i < visibleTiles.length; i++) {
       if (visibleTiles[i] === id) return true;
     }
     return false;

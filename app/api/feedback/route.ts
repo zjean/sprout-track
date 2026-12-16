@@ -64,7 +64,7 @@ async function handlePost(req: NextRequest, authContext: any): Promise<NextRespo
     }
 
     // Determine the family ID to use (inherit from parent if replying)
-    let finalFamilyId = familyId || parentFeedback?.familyId || authContext.familyId || null;
+    const finalFamilyId = familyId || parentFeedback?.familyId || authContext.familyId || null;
 
     // Determine account and caretaker IDs based on auth context
     let accountId: string | null = null;

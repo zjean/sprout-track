@@ -517,7 +517,7 @@ const TimelineV2ActivityList = ({
                                       if ('type' in activity && activity.type === 'WEIGHT') {
                                         return formatWeightDisplay(activity.value, activity.unit);
                                       }
-                                      let unit = ('type' in activity && activity.type === 'TEMPERATURE') ?
+                                      const unit = ('type' in activity && activity.type === 'TEMPERATURE') ?
                                         activity.unit : activity.unit.toLowerCase();
                                       return `${activity.value} ${unit}`;
                                     }

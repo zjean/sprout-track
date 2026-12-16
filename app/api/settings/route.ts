@@ -86,7 +86,7 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
 
     const body = await req.json();
     
-    let existingSettings = await prisma.settings.findFirst({
+    const existingSettings = await prisma.settings.findFirst({
       where: { familyId: targetFamilyId },
     });
     

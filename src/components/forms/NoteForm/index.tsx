@@ -466,7 +466,7 @@ export default function NoteForm({
                       ) : (
                         formData.category.trim() !== '' ? (
                           <div className="px-3 py-2 text-sm text-gray-500 category-dropdown-no-match">
-                            {t('No matching categories. Press Enter to create "')}{formData.category}".
+                            {t('No matching categories. Press Enter to create "')}{formData.category}&quot;.
                           </div>
                         ) : (
                           <div className="px-3 py-2 text-sm text-gray-500 category-dropdown-no-categories">

@@ -73,7 +73,7 @@ export async function handleExpirationError(
   }
 
   // Determine expiration type and message
-  let variant: 'warning' | 'error' = 'warning';
+  const variant: 'warning' | 'error' = 'warning';
   let title = 'Account Expired';
   let message = errorData.error || 'Your account has expired. Please upgrade to continue.';
 

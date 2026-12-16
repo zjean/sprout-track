@@ -208,7 +208,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Get settings to check authentication type
-    let settings = targetFamily
+    const settings = targetFamily
       ? await prisma.settings.findFirst({ where: { familyId: targetFamily.id } })
       : await prisma.settings.findFirst();
 
@@ -278,7 +278,7 @@ export async function POST(req: NextRequest) {
         if (systemCaretaker) {
           // Create JWT token for system caretaker with actual caretaker data
           // Include subscription data for family context checking
-          let tokenData: any = {
+          const tokenData: any = {
             id: systemCaretaker.id,
             name: systemCaretaker.name,
             type: systemCaretaker.type,
@@ -450,7 +450,7 @@ export async function POST(req: NextRequest) {
       if ((await verifyPin(securityPin, caretaker?.securityPin)) && caretaker) {
         // Create JWT token for caretaker
         // Include subscription data for family context checking
-        let tokenData: any = {
+        const tokenData: any = {
           id: caretaker.id,
           name: caretaker.name,
           type: caretaker.type,

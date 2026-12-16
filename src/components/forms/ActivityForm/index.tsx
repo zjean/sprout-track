@@ -644,7 +644,7 @@ export default function ActivityForm({
                         ) : (
                           subCategory.trim() !== '' ? (
                             <div className="px-3 py-2 text-sm text-gray-500 activity-dropdown-no-match">
-                              {t('No matching categories. Press Enter to create "')}{subCategory}".
+                              {t('No matching categories. Press Enter to create "')}{subCategory}&quot;.
                             </div>
                           ) : (
                             <div className="px-3 py-2 text-sm text-gray-500 activity-dropdown-no-categories">

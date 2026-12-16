@@ -62,7 +62,7 @@ const Timeline = ({ activities, onActivityDeleted }: LegacyTimelineProps) => {
       const familySlugMatch = urlPath.match(/^\/([^\/]+)\//);
       const familySlug = familySlugMatch ? familySlugMatch[1] : null;
       
-      let url = `/api/timeline?babyId=${babyId}&startDate=${encodeURIComponent(startDateISO)}&endDate=${encodeURIComponent(endDateISO)}&_t=${timestamp}`;
+      const url = `/api/timeline?babyId=${babyId}&startDate=${encodeURIComponent(startDateISO)}&endDate=${encodeURIComponent(endDateISO)}&_t=${timestamp}`;
       
       const authToken = localStorage.getItem('authToken');
       const response = await fetch(url, {

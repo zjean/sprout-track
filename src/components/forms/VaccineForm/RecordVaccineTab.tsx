@@ -576,7 +576,7 @@ const RecordVaccineTab: React.FC<RecordVaccineTabProps> = ({
                   ) : (
                     vaccineName.trim() !== '' ? (
                       <div className="px-3 py-2 text-sm text-gray-500 vaccine-dropdown-no-match">
-                        {t('No matching vaccines. Press Enter to use "')}{vaccineName}".
+                        {t('No matching vaccines. Press Enter to use "')}{vaccineName}&quot;.
                       </div>
                     ) : (
                       <div className="px-3 py-2 text-sm text-gray-500 vaccine-dropdown-no-vaccines">

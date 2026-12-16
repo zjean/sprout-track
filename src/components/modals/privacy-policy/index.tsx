@@ -59,8 +59,8 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
     
     // Split text by markdown patterns and process each part
     const parts: React.ReactNode[] = [];
-    let currentText = text;
-    let key = 0;
+    const currentText = text;
+    const key = 0;
     
     // Process the text character by character to handle nested formatting
     const tokens: Array<{ type: 'text' | 'bold' | 'italic', content: string }> = [];

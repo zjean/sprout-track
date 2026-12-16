@@ -9,8 +9,6 @@ const GLOBAL_KEY = '__sprout_prisma';
 
 const logLevels: Prisma.LogLevel[] = ['warn', 'error'];
 
-let prisma: PrismaClient;
-
 if (!(global as any)[GLOBAL_KEY]) {
   (global as any)[GLOBAL_KEY] = new PrismaClient({
     log: logLevels.map(level => ({
@@ -20,7 +18,7 @@ if (!(global as any)[GLOBAL_KEY]) {
     adapter: createPrismaAdapter(process.env.DATABASE_URL),
   });
 }
-prisma = (global as any)[GLOBAL_KEY];
+const prisma: PrismaClient = (global as any)[GLOBAL_KEY];
 
 /**
  * Reconnects the Prisma singleton after a database restore.

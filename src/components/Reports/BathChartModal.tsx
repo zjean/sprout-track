@@ -126,7 +126,7 @@ const BathChartModal: React.FC<BathChartModalProps> = ({
     const lastWeek = getWeekKey(endDate);
     const allWeeks = new Set<string>();
     
-    let currentDate = new Date(startDate);
+    const currentDate = new Date(startDate);
     while (currentDate <= endDate) {
       allWeeks.add(getWeekKey(currentDate));
       currentDate.setDate(currentDate.getDate() + 7);

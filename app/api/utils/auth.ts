@@ -670,7 +670,7 @@ export function withAuthContext<T>(
     if (authResult.isSetupAuth && authResult.setupToken) {
       // Try to get familyId from query parameter
       const { searchParams } = new URL(req.url);
-      let familyId = searchParams.get('familyId');
+      const familyId = searchParams.get('familyId');
       
       // If familyId is provided, validate that the setup token is authorized for this family
       if (familyId) {

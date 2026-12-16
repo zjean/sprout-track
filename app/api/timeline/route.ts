@@ -183,8 +183,8 @@ async function handleGet(req: NextRequest, authContext: AuthResult) {
     
     // console.log(`API Request - babyId: ${babyId}, startDate: ${startDate}, endDate: ${endDate}`);
 
-    let effectiveStartDate = startDate;
-    let effectiveEndDate = endDate;
+    const effectiveStartDate = startDate;
+    const effectiveEndDate = endDate;
     let useLimit = true;
     
     if (startDate && endDate) {

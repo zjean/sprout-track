@@ -107,7 +107,7 @@ const SleepLocationChartModal: React.FC<SleepLocationChartModalProps> = ({
           let dayKey: string;
           if (type === 'night') {
             const startHour = startTime.getHours();
-            let nightDate = new Date(startTime);
+            const nightDate = new Date(startTime);
             if (startHour < 12) {
               // Sleep starting before noon belongs to previous day's night
               nightDate.setDate(nightDate.getDate() - 1);

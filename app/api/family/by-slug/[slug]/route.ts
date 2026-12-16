@@ -75,7 +75,7 @@ export async function GET(
     }
 
     // Build the public response with only the exposed fields (drops the raw account record)
-    let familyWithStatus: PublicFamily = {
+    const familyWithStatus: PublicFamily = {
       id: family.id,
       name: family.name,
       slug: family.slug,

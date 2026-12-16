@@ -305,7 +305,7 @@ const ActivityTab: React.FC<ActivityTabProps> = ({
           // Same day activity
           if (start >= dateRange.from! && start <= dateRange.to!) {
             const day = getOrCreateDay(start);
-            let startHour = getHours(start);
+            const startHour = getHours(start);
             let endHour = getHours(end);
 
             if (endHour <= startHour) {

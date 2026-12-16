@@ -6,7 +6,7 @@ const formatTextContent = (text: string): React.ReactNode => {
   if (!text) return text;
 
   // Split text by markdown patterns and process each part
-  let currentText = text;
+  const currentText = text;
 
   // Process the text character by character to handle nested formatting
   const tokens: Array<{ type: 'text' | 'bold' | 'italic', content: string }> = [];
