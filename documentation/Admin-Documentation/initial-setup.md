@@ -31,14 +31,14 @@ After a fresh installation or database seed:
 
 | Credential | Default Value |
 |------------|---------------|
-| Login PIN | `111222` |
-| Family Manager admin password | `admin` |
+| Login PIN | Random, printed once to the server log on first start (`FIRST LOGIN: family security PIN is ...`) |
+| Family Manager admin password | Random, generated on the first admin login attempt and printed once to the server log (`FIRST LOGIN: admin password is ...`) |
 
 Change both of these immediately after your first login.
 
 ## Family Manager
 
-The Family Manager is an admin interface at `/family-manager`. Log in with the admin password (default: `admin`).
+The Family Manager is an admin interface at `/family-manager`. Log in with the admin password from the server log (`docker logs <container> | grep 'FIRST LOGIN'`). Lost it? Run `node scripts/reset-admin-password.js` in the container.
 
 From the Family Manager you can:
 

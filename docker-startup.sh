@@ -4,6 +4,45 @@
 DB_PROVIDER="${DATABASE_PROVIDER:-sqlite}"
 echo "Database provider: $DB_PROVIDER"
 
+# Started as root (see Dockerfile): fix ownership of data volumes created by older
+# root-based images, then re-run this script as the non-root node user (uid 1000).
+# Only files not yet owned by 1000 are touched, so large photo volumes stay fast.
+if [ "$(id -u)" = "0" ]; then
+  for d in /db /app/env /app/Files /app/logs; do
+    mkdir -p "$d"
+    find "$d" \( ! -user 1000 -o ! -group 1000 \) -exec chown 1000:1000 {} + 2>/dev/null
+  done
+  exec su-exec node "$0" "$@"
+fi
+
+# Verify writable mounts early: the container runs as non-root (node, uid 1000).
+# Existing volumes from older root-based images are root-owned — when running as
+# root, ownership was fixed above. Otherwise WAIT instead of exiting: a hard exit
+# puts the container into a restart loop (restart: unless-stopped), which makes
+# `docker exec --user root <container> chown ...` impossible. Staying up lets the
+# one-time manual fix succeed; we re-check every 30s and continue once writable.
+for d in /db /app/env /app/Files /app/logs; do
+  mkdir -p "$d" 2>/dev/null
+  if ! touch "$d/.writetest" 2>/dev/null; then
+    if [ "$(id -u)" = "0" ]; then
+      echo "Volume $d not writable — running as root, fixing ownership to 1000:1000..."
+      chown -R 1000:1000 "$d" 2>/dev/null
+    fi
+    if ! touch "$d/.writetest" 2>/dev/null; then
+      echo "ERROR: $d is not writable by uid $(id -u)."
+      echo "Fix once while this container stays up:"
+      echo "  docker exec --user root $(hostname) chown -R 1000:1000 $d"
+      echo "Newer images also fix this automatically when the container runs once as root (compose: user: \"0\")."
+      echo "Waiting (re-check every 30s)..."
+      until touch "$d/.writetest" 2>/dev/null; do
+        sleep 30
+      done
+      echo "OK: $d is now writable."
+    fi
+  fi
+  rm -f "$d/.writetest"
+done
+
 # Capture DB settings provided via the container runtime environment (compose /
 # docker run -e) before the persisted env file is sourced. The image bakes
 # sqlite placeholder URLs into ENV; those are not user intent, so ignore them.
@@ -31,8 +70,9 @@ if [ "$DB_PROVIDER" = "sqlite" ]; then
   fi
 fi
 
-# Set up timezone for Alpine Linux
-if [ -n "$TZ" ]; then
+# Set up timezone for Alpine Linux (writing /etc requires root; the container
+# image sets TZ via ENV, so non-root just relies on that)
+if [ -n "$TZ" ] && [ "$(id -u)" = "0" ]; then
   # Create the timezone file if it doesn't exist
   echo "$TZ" > /etc/TZ
   # Create a symlink to the zoneinfo file if it exists
@@ -79,6 +119,35 @@ if [ "$DB_PROVIDER" = "postgresql" ]; then
   esac
 fi
 
+# The dir writetest above only proves the directory is writable. SQLite also needs
+# write access to the database files themselves: a root-owned db file from an older
+# image passes the dir test but makes `migrate deploy` fail mid-run (P3009), which
+# then blocks every later migration and drifts the schema out of sync.
+if [ "$DB_PROVIDER" = "sqlite" ]; then
+  for url in "$DATABASE_URL" "$LOG_DATABASE_URL"; do
+    case "$url" in
+      file:*)
+        dbfile="${url#file:}"
+        dbfile="${dbfile%%\?*}"
+        case "$dbfile" in /*) ;; *) dbfile="$(pwd)/prisma/$dbfile" ;; esac
+        for f in "$dbfile" "$dbfile-wal" "$dbfile-shm" "$dbfile-journal"; do
+          if [ -e "$f" ] && ! [ -w "$f" ]; then
+            if [ "$(id -u)" = "0" ]; then
+              echo "$f is not writable — running as root, fixing ownership to 1000:1000..."
+              chown 1000:1000 "$f" 2>/dev/null
+            fi
+            if ! [ -w "$f" ]; then
+              echo "ERROR: $f is not writable by uid $(id -u). If you upgraded from an older image, fix the volume ownership once, e.g.:"
+              echo "  docker exec --user root <container> chown -R 1000:1000 /db"
+              exit 1
+            fi
+          fi
+        done
+        ;;
+    esac
+  done
+fi
+
 echo "Generating Prisma clients..."
 npm run prisma:generate
 npm run prisma:generate:log
@@ -114,7 +183,20 @@ if [ "$DB_PROVIDER" = "postgresql" ]; then
 else
   # SQLite: use migration deploy (existing behavior)
   echo "Running database migrations..."
-  npx prisma migrate deploy
+  if ! npx prisma migrate deploy; then
+    # P3009: a migration that failed in an earlier run blocks all new migrations and
+    # leaves the schema drifted (missing columns crash later startup steps, e.g. the
+    # solids conversion). Repair automatically — failed migrations whose change is
+    # already present are marked applied, all others rolled back so deploy retries
+    # them — and retry. Never continue with a drifted schema.
+    echo "Migration deploy failed — repairing failed migrations and retrying..."
+    if ! node scripts/repair-failed-migrations.js; then
+      echo "ERROR: Automatic migration repair failed (see above). The database schema is out of sync with the app;"
+      echo "resolve the failed migration(s) manually, e.g.: npx prisma migrate resolve --rolled-back <migration_name>"
+      echo "See https://pris.ly/d/migrate-resolve — then restart the container."
+      exit 1
+    fi
+  fi
 
   echo "Creating log database schema..."
   npx prisma db push --config prisma/log.config.ts --accept-data-loss
@@ -152,23 +234,42 @@ if [ "$ENABLE_NOTIFICATIONS" = "true" ]; then
     echo "✓ API URL configuration found"
   fi
 
-  # Setup cron job
-  echo "Setting up notification cron job..."
-  npm run notification:cron:setup
-  if [ $? -eq 0 ]; then
-    echo "✓ Cron job setup completed"
-  else
-    echo "⚠ Warning: Cron job setup failed, but continuing..."
-  fi
+  # Setup cron job (crontab(1) requires root; as non-root we skip it and use
+  # the loop below instead)
+  if [ "$(id -u)" = "0" ]; then
+    echo "Setting up notification cron job..."
+    npm run notification:cron:setup
+    if [ $? -eq 0 ]; then
+      echo "✓ Cron job setup completed"
+    else
+      echo "⚠ Warning: Cron job setup failed, but continuing..."
+    fi
 
-  # Start cron daemon in background
-  echo "Starting cron daemon..."
-  crond -f -d 8 &
-  CRON_PID=$!
-  if [ $? -eq 0 ]; then
-    echo "✓ Cron daemon started (PID: $CRON_PID)"
+    # Start cron daemon in background
+    echo "Starting cron daemon..."
+    crond -f -d 8 &
+    CRON_PID=$!
+    if [ $? -eq 0 ]; then
+      echo "✓ Cron daemon started (PID: $CRON_PID)"
+    else
+      echo "⚠ Warning: Failed to start cron daemon"
+    fi
   else
-    echo "⚠ Warning: Failed to start cron daemon"
+    # Non-root: crond needs root, so run the notification cron in a simple
+    # every-minute loop instead (same schedule as the crontab entry).
+    echo "Running as non-root: starting notification cron loop instead of crond..."
+    (
+      CRON_LOG=/app/logs/notification-cron.log
+      CRON_LOG_MAX_BYTES=1048576
+      while true; do
+        sleep 60
+        if [ -f "$CRON_LOG" ] && [ "$(wc -c < "$CRON_LOG")" -gt "$CRON_LOG_MAX_BYTES" ]; then
+          : > "$CRON_LOG"
+        fi
+        /bin/sh /app/scripts/run-notification-cron.sh >> "$CRON_LOG" 2>&1
+      done
+    ) &
+    echo "✓ Notification cron loop started (PID: $!)"
   fi
 
   echo "=== Notification Setup Complete ==="
@@ -176,6 +277,10 @@ if [ "$ENABLE_NOTIFICATIONS" = "true" ]; then
 else
   echo "Notifications are disabled (ENABLE_NOTIFICATIONS != true)"
 fi
+
+# A run as root (e.g. --user root to repair a volume) must not leave root-owned
+# files behind — the next start as uid 1000 would fail its writetest again.
+fix_volume_ownership
 
 echo "Starting application..."
 exec "$@"

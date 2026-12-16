@@ -3,12 +3,12 @@ import prisma from '../db';
 import { ApiResponse } from '../types';
 import jwt from 'jsonwebtoken';
 import { checkIpLockout, recordFailedAttempt, resetFailedAttempts } from '../utils/ip-lockout';
-import { decrypt, isEncrypted } from '../utils/encryption';
-import { randomUUID } from 'crypto';
+import { decrypt, encrypt, isEncrypted } from '../utils/encryption';
+import { randomUUID, randomBytes } from 'crypto';
 import { logApiCall, getClientInfo } from '../utils/api-logger';
-import { ACCESS_TOKEN_LIFE, createRefreshToken, setRefreshTokenCookie, getJwtSecret } from '../utils/auth';
+import { getAccessTokenLife, createRefreshToken, setRefreshTokenCookie, getJwtSecret } from '../utils/auth';
+import { hashPin, isHashedPin, verifyPin } from '../utils/pin-utils';
 
-const TOKEN_EXPIRATION = ACCESS_TOKEN_LIFE;
 
 // Authentication endpoint for caretakers or system PIN
 export async function POST(req: NextRequest) {
@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   try {
 
     // Check if the IP is locked out
-    const { locked, remainingTime } = checkIpLockout(ip);
+    const { locked, remainingTime } = await checkIpLockout(ip);
     if (locked) {
       return NextResponse.json<ApiResponse<null>>(
         {
@@ -58,19 +58,32 @@ export async function POST(req: NextRequest) {
           );
         }
 
-        // Decrypt the stored admin password and compare
-        // If adminPass is blank/empty, use default "admin" password
-        let decryptedAdminPass: string;
-
+        // No default password. A blank adminPass (fresh install, or restored from an
+        // older backup) gets a random one, stored encrypted and printed once to the
+        // server log. updateMany on the blank value makes concurrent requests generate only once.
         if (!appConfig.adminPass || appConfig.adminPass.trim() === '') {
-          // Use default password if stored password is blank
-          decryptedAdminPass = 'admin';
-        } else {
-          // Decrypt if encrypted, otherwise use as-is
-          decryptedAdminPass = isEncrypted(appConfig.adminPass)
-            ? decrypt(appConfig.adminPass)
-            : appConfig.adminPass;
+          const generated = randomBytes(12).toString('base64url');
+          const { count } = await prisma.appConfig.updateMany({
+            where: { id: appConfig.id, adminPass: appConfig.adminPass },
+            data: { adminPass: encrypt(generated) },
+          });
+          if (count === 1) {
+            console.log(`\n=== FIRST LOGIN: admin password is ${generated} (shown once; change it in App Configuration) ===\n`);
+          }
+          await recordFailedAttempt(ip);
+          return NextResponse.json<ApiResponse<null>>(
+            {
+              success: false,
+              error: 'An admin password has been generated. Find it in the server log (docker logs).',
+            },
+            { status: 401 }
+          );
         }
+
+        // Decrypt the stored admin password and compare
+        const decryptedAdminPass = isEncrypted(appConfig.adminPass)
+          ? decrypt(appConfig.adminPass)
+          : appConfig.adminPass;
 
         if (adminPassword === decryptedAdminPass) {
           // Create system admin JWT token
@@ -85,11 +98,11 @@ export async function POST(req: NextRequest) {
               isSysAdmin: true,
             },
             getJwtSecret(),
-            { expiresIn: `${TOKEN_EXPIRATION}s` }
+            { expiresIn: `${getAccessTokenLife()}s` }
           );
 
           // Reset failed attempts on successful login
-          resetFailedAttempts(ip);
+          await resetFailedAttempts(ip);
 
           // Create response with system admin token
           const response = NextResponse.json<ApiResponse<{
@@ -141,7 +154,7 @@ export async function POST(req: NextRequest) {
           return response;
         } else {
           // Record failed attempt for invalid admin password
-          recordFailedAttempt(ip);
+          await recordFailedAttempt(ip);
           return NextResponse.json<ApiResponse<null>>(
             {
               success: false,
@@ -228,7 +241,7 @@ export async function POST(req: NextRequest) {
 
     // Handle SYSTEM authentication type
     if (authType === 'SYSTEM') {
-      if (settings.securityPin === securityPin) {
+      if (await verifyPin(securityPin, settings.securityPin)) {
         // Find the system caretaker to get family information
         let systemCaretaker = await prisma.caretaker.findFirst({
           where: {
@@ -251,7 +264,7 @@ export async function POST(req: NextRequest) {
               name: 'system',
               type: 'System Administrator',
               role: 'ADMIN',
-              securityPin: settings.securityPin,
+              securityPin: isHashedPin(settings.securityPin) ? settings.securityPin : hashPin(settings.securityPin),
               familyId: targetFamily.id,
               inactive: false,
             },
@@ -284,7 +297,7 @@ export async function POST(req: NextRequest) {
             tokenData.planType = targetFamily.account.planType;
           }
 
-          const token = jwt.sign(tokenData, getJwtSecret(), { expiresIn: `${TOKEN_EXPIRATION}s` });
+          const token = jwt.sign(tokenData, getJwtSecret(), { expiresIn: `${getAccessTokenLife()}s` });
           
           // Create response with token
           const response = NextResponse.json<ApiResponse<{ 
@@ -310,15 +323,7 @@ export async function POST(req: NextRequest) {
             }
           );
           
-          // Also set the caretakerId cookie for backward compatibility
-          response.cookies.set('caretakerId', systemCaretaker.id, {
-            httpOnly: true,
-            secure: process.env.COOKIE_SECURE === 'true',
-            sameSite: 'strict',
-            maxAge: TOKEN_EXPIRATION, // Use AUTH_LIFE env variable
-            path: '/',
-          });
-          
+
           // Update settings with detected authType if it was auto-detected
           if (!settings.authType) {
             try {
@@ -332,7 +337,13 @@ export async function POST(req: NextRequest) {
           }
 
           // Reset failed attempts on successful login
-          resetFailedAttempts(ip);
+          await resetFailedAttempts(ip);
+
+          // Migrate a legacy plaintext PIN to a hash on successful login
+          if (!isHashedPin(settings.securityPin)) {
+            prisma.settings.update({ where: { id: settings.id }, data: { securityPin: hashPin(securityPin) } })
+              .catch((err) => console.error('Failed to hash legacy settings PIN:', err));
+          }
 
           // Set refresh token cookie for system caretaker
           const systemRefreshToken = createRefreshToken({
@@ -372,7 +383,7 @@ export async function POST(req: NextRequest) {
     } else if (authType === 'CARETAKER') {
       // If authType is CARETAKER, block system PIN authentication
       if (!loginId) {
-        recordFailedAttempt(ip);
+        await recordFailedAttempt(ip);
         return NextResponse.json<ApiResponse<null>>(
           {
             success: false,
@@ -401,7 +412,7 @@ export async function POST(req: NextRequest) {
 
       // Security check: If authType is CARETAKER and this is a system caretaker (loginId '00'), deny access
       if (caretaker && caretaker.loginId === '00' && authType === 'CARETAKER') {
-        recordFailedAttempt(ip);
+        await recordFailedAttempt(ip);
         return NextResponse.json<ApiResponse<null>>(
           {
             success: false,
@@ -425,7 +436,7 @@ export async function POST(req: NextRequest) {
 
         if (regularCaretakerCount > 0) {
           // Record failed attempt for security
-          recordFailedAttempt(ip);
+          await recordFailedAttempt(ip);
           return NextResponse.json<ApiResponse<null>>(
             {
               success: false,
@@ -436,7 +447,7 @@ export async function POST(req: NextRequest) {
         }
       }
 
-      if (caretaker && caretaker.securityPin === securityPin) {
+      if ((await verifyPin(securityPin, caretaker?.securityPin)) && caretaker) {
         // Create JWT token for caretaker
         // Include subscription data for family context checking
         let tokenData: any = {
@@ -458,7 +469,7 @@ export async function POST(req: NextRequest) {
           tokenData.planType = targetFamily.account.planType;
         }
 
-        const token = jwt.sign(tokenData, getJwtSecret(), { expiresIn: `${TOKEN_EXPIRATION}s` });
+        const token = jwt.sign(tokenData, getJwtSecret(), { expiresIn: `${getAccessTokenLife()}s` });
         
         // Create response with token
         const response = NextResponse.json<ApiResponse<{ 
@@ -485,15 +496,7 @@ export async function POST(req: NextRequest) {
           }
         );
         
-        // Also set the caretakerId cookie for backward compatibility
-        response.cookies.set('caretakerId', caretaker.id, {
-          httpOnly: true,
-          secure: process.env.COOKIE_SECURE === 'true',
-          sameSite: 'strict',
-          maxAge: TOKEN_EXPIRATION, // Use AUTH_LIFE env variable
-          path: '/',
-        });
-        
+
         // Update settings with detected authType if it was auto-detected
         if (!settings.authType) {
           try {
@@ -507,7 +510,13 @@ export async function POST(req: NextRequest) {
         }
 
         // Reset failed attempts on successful login
-        resetFailedAttempts(ip);
+        await resetFailedAttempts(ip);
+
+        // Migrate a legacy plaintext PIN to a hash on successful login
+        if (!isHashedPin(caretaker.securityPin)) {
+          prisma.caretaker.update({ where: { id: caretaker.id }, data: { securityPin: hashPin(securityPin) } })
+            .catch((err) => console.error('Failed to hash legacy caretaker PIN:', err));
+        }
 
         // Set refresh token cookie for caretaker
         const caretakerRefreshToken = createRefreshToken({
@@ -538,7 +547,7 @@ export async function POST(req: NextRequest) {
     
     // If we get here, authentication failed
     // Record the failed attempt
-    recordFailedAttempt(ip);
+    await recordFailedAttempt(ip);
 
     // Provide a more specific error message if family validation failed
     const errorMessage = targetFamily

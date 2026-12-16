@@ -5,8 +5,8 @@ import jwt from 'jsonwebtoken';
 import { verifyPassword } from '../../utils/password-utils';
 import { checkIpLockout, recordFailedAttempt, resetFailedAttempts } from '../../utils/ip-lockout';
 import { logApiCall, getClientInfo } from '../../utils/api-logger';
-import { ACCESS_TOKEN_LIFE, createRefreshToken, setRefreshTokenCookie, getJwtSecret } from '../../utils/auth';
-const TOKEN_EXPIRATION = ACCESS_TOKEN_LIFE;
+import { getAccessTokenLife, createRefreshToken, setRefreshTokenCookie, getJwtSecret } from '../../utils/auth';
+
 
 interface AccountLoginRequest {
   email: string;
@@ -30,8 +30,12 @@ interface AccountLoginResponse {
 }
 
 function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailRegex = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
   return emailRegex.test(email);
+}
+
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<AccountLoginResponse>>> {
@@ -42,7 +46,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
   try {
     
     // Check if the IP is locked out
-    const { locked, remainingTime } = checkIpLockout(ip);
+    const { locked, remainingTime } = await checkIpLockout(ip);
     if (locked) {
       const errorMsg = `Too many failed attempts. Please try again in ${Math.ceil(remainingTime / 60000)} minutes.`;
       
@@ -69,8 +73,8 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
     const { email, password }: AccountLoginRequest = requestBody;
 
     // Validate input
-    if (!email || !password) {
-      recordFailedAttempt(ip);
+    if (!isNonEmptyString(email) || !isNonEmptyString(password)) {
+      await recordFailedAttempt(ip);
       const errorMsg = 'Email and password are required';
 
       logApiCall({
@@ -94,8 +98,8 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
       );
     }
 
-    if (!isValidEmail(email)) {
-      recordFailedAttempt(ip);
+    if (!/^[^\s@]+@[^\s@.]+\.[^\s@]+$/.test(email)) {
+      await recordFailedAttempt(ip);
       const errorMsg = 'Please enter a valid email address';
 
       logApiCall({
@@ -130,7 +134,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
 
     // Check if account exists
     if (!account) {
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       const errorMsg = 'Invalid email or password';
 
       logApiCall({
@@ -156,7 +160,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
 
     // Check if account is closed using the proper closed field
     if (account.closed) {
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       const errorMsg = 'This account has been closed';
 
       logApiCall({
@@ -184,7 +188,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
     // Verify password
     const passwordMatch = await verifyPassword(password, account.password);
     if (!passwordMatch) {
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       const errorMsg = 'Invalid email or password';
 
       logApiCall({
@@ -210,7 +214,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
     }
 
     // Reset failed attempts on successful authentication
-    resetFailedAttempts(ip);
+    await resetFailedAttempts(ip);
 
     // Generate JWT token for account holder
     const token = jwt.sign({
@@ -228,7 +232,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<A
       trialEnds: account.trialEnds?.toISOString(),
       planExpires: account.planExpires?.toISOString(),
       planType: account.planType,
-    }, getJwtSecret(), { expiresIn: `${TOKEN_EXPIRATION}s` });
+    }, getJwtSecret(), { expiresIn: `${getAccessTokenLife()}s` });
 
     const response: AccountLoginResponse = {
       success: true,

@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import prisma from '../db';
 import jwt from 'jsonwebtoken';
+import crypto from 'crypto';
 import { logApiCall, getClientInfo } from './api-logger';
 import { setupTokenMayTarget } from './setup-token-scope';
 
@@ -22,11 +23,19 @@ function getRefreshTokenSecret(): string {
   return getJwtSecret() + '-refresh';
 }
 
-// Access token lifetime (uses existing AUTH_LIFE env var, admin-configurable)
-export const ACCESS_TOKEN_LIFE = parseInt(process.env.AUTH_LIFE || '1800', 10);
+// Access token lifetime (uses existing AUTH_LIFE env var, admin-configurable).
+// Read via getter so runtime env changes (e.g. after backup restore) take
+// effect without a restart — same as getJwtSecret().
+export function getAccessTokenLife(): number {
+  const v = parseInt(process.env.AUTH_LIFE || '1800', 10);
+  return Number.isFinite(v) && v > 0 ? v : 1800;
+}
 
 // Refresh token lifetime (sliding window - max inactivity gap before re-login)
-export const REFRESH_TOKEN_LIFE = parseInt(process.env.REFRESH_TOKEN_LIFE || '604800', 10); // Default 7 days
+export function getRefreshTokenLife(): number {
+  const v = parseInt(process.env.REFRESH_TOKEN_LIFE || '604800', 10); // Default 7 days
+  return Number.isFinite(v) && v > 0 ? v : 604800;
+}
 
 /**
  * Refresh token payload - minimal claims for looking up fresh data on refresh
@@ -46,7 +55,7 @@ export function createRefreshToken(payload: Omit<RefreshTokenPayload, 'tokenType
   return jwt.sign(
     { ...payload, tokenType: 'refresh' },
     getRefreshTokenSecret(),
-    { expiresIn: `${REFRESH_TOKEN_LIFE}s` }
+    { expiresIn: `${getRefreshTokenLife()}s` }
   );
 }
 
@@ -74,7 +83,7 @@ export function setRefreshTokenCookie(response: NextResponse, token: string): vo
     httpOnly: true,
     secure: process.env.COOKIE_SECURE === 'true',
     sameSite: 'strict',
-    maxAge: REFRESH_TOKEN_LIFE,
+    maxAge: getRefreshTokenLife(),
     path: '/',
   });
 }
@@ -92,20 +101,32 @@ export function clearRefreshTokenCookie(response: NextResponse): void {
   });
 }
 
-// In-memory token blacklist (in a production app, this would be in Redis or similar)
-// This is a simple Map that stores invalidated tokens with their expiry time
-const tokenBlacklist = new Map<string, number>();
+// Persistent token blacklist in the database (SecurityEvent, kind
+// 'token_blacklist', key = SHA-256 of the token). Survives restarts and works
+// across multiple app instances, unlike an in-memory Map. Only the token hash
+// is stored, never the token itself.
+const BLACKLIST_KIND = 'token_blacklist';
 
-// Clean up expired tokens from the blacklist every hour
-setInterval(() => {
-  const now = Date.now();
-  // Use Array.from to avoid TypeScript iterator issues
-  Array.from(tokenBlacklist.entries()).forEach(([token, expiry]) => {
-    if (now > expiry) {
-      tokenBlacklist.delete(token);
+function blacklistKey(token: string): string {
+  return crypto.createHash('sha256').update(token).digest('hex');
+}
+
+async function isTokenBlacklisted(token: string): Promise<boolean> {
+  try {
+    const row = await prisma.securityEvent.findUnique({
+      where: { kind_key: { kind: BLACKLIST_KIND, key: blacklistKey(token) } },
+    });
+    if (!row) return false;
+    if (row.expiresAt.getTime() <= Date.now()) {
+      await prisma.securityEvent.delete({ where: { kind_key: { kind: BLACKLIST_KIND, key: blacklistKey(token) } } }).catch(() => {});
+      return false;
     }
-  });
-}, 60 * 60 * 1000); // 1 hour
+    return true;
+  } catch (error) {
+    console.error('isTokenBlacklisted error:', error);
+    return false;
+  }
+}
 
 export interface ApiResponse<T> {
   success: boolean;
@@ -170,9 +191,6 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<AuthResult
       token = authHeader.substring(7); // Remove 'Bearer ' prefix
     }
 
-    // If no token in header, try to get caretakerId from cookies (backward compatibility)
-    const caretakerId = req.cookies.get('caretakerId')?.value;
-
     // If we have a JWT token, verify it
     if (token) {
       // Reject obviously invalid tokens before calling jwt.verify
@@ -181,14 +199,14 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<AuthResult
         return { authenticated: false, error: 'Invalid token format' };
       }
 
-      // Check if token is blacklisted
-      if (tokenBlacklist.has(token)) {
-        return { authenticated: false, error: 'Token has been invalidated' };
-      }
-
       try {
         // Verify and decode the token
         const decoded = jwt.verify(token, getJwtSecret()) as any;
+
+        // Check the blacklist only for validly signed tokens, so garbage/expired tokens never hit the DB
+        if (await isTokenBlacklisted(token)) {
+          return { authenticated: false, error: 'Token has been invalidated' };
+        }
         
         // Handle setup authentication tokens
         if (decoded.isSetupAuth && decoded.setupToken) {
@@ -430,95 +448,9 @@ export async function getAuthenticatedUser(req: NextRequest): Promise<AuthResult
       }
     }
     
-    // If no token but we have a caretakerId cookie, use the old method (backward compatibility)
-    if (caretakerId) {
-      // Verify caretaker exists in database
-      const caretaker = await prisma.caretaker.findFirst({
-        where: {
-          id: caretakerId,
-          deletedAt: null,
-        },
-        include: {
-          family: {
-            include: {
-              account: {
-                select: {
-                  id: true,
-                  betaparticipant: true,
-                  trialEnds: true,
-                  planType: true,
-                  planExpires: true,
-                  closed: true,
-                }
-              }
-            }
-          },
-        },
-      });
-
-      if (caretaker) {
-        // Calculate expiration status if family has an account (only in SAAS mode)
-        let isExpired = false;
-        let trialEnds: string | null = null;
-        let planExpires: string | null = null;
-        let planType: string | null = null;
-        let betaparticipant = false;
-
-        if (caretaker.family?.account) {
-          const account = caretaker.family.account;
-          const isSaasMode = process.env.DEPLOYMENT_MODE === 'saas';
-
-          // Check account closure
-          if (account.closed) {
-            return { authenticated: false, error: 'Family account is closed' };
-          }
-
-          // Store account metadata
-          betaparticipant = account.betaparticipant || false;
-          trialEnds = account.trialEnds?.toISOString() || null;
-          planExpires = account.planExpires?.toISOString() || null;
-          planType = account.planType;
-
-          // Calculate expiration status in SAAS mode for non-beta accounts
-          if (isSaasMode && !account.betaparticipant) {
-            const now = new Date();
-
-            // Check trial expiration
-            if (account.trialEnds) {
-              const trialEndDate = new Date(account.trialEnds);
-              isExpired = now > trialEndDate;
-            }
-            // Check plan expiration (if no trial)
-            else if (account.planExpires) {
-              const planEndDate = new Date(account.planExpires);
-              isExpired = now > planEndDate;
-            }
-            // No trial and no plan = expired
-            else if (!account.planType) {
-              isExpired = true;
-            }
-          }
-        }
-
-        return {
-          authenticated: true,
-          caretakerId: caretaker.id,
-          caretakerType: caretaker.type,
-          // Use type assertion for role until Prisma types are updated
-          caretakerRole: (caretaker as any).role || 'USER',
-          familyId: caretaker.familyId,
-          familySlug: caretaker.family?.slug,
-          isSysAdmin: false,
-          authType: 'CARETAKER',
-          betaparticipant,
-          isExpired,
-          trialEnds,
-          planExpires,
-          planType,
-        };
-      }
-    }
-
+    // No bearer token: a bare caretakerId cookie must NOT authenticate anyone
+    // (it is an unsigned, leakable identifier — accepting it let anyone with a
+    // known caretaker UUID in without the PIN).
     return { authenticated: false, error: 'No valid authentication found' };
   } catch (error) {
     console.error('Authentication verification error:', error);
@@ -867,22 +799,31 @@ export function withAuthContext<T>(
 }
 
 /**
- * Invalidates a JWT token by adding it to the blacklist
+ * Invalidates a JWT token by adding its hash to the persistent blacklist
  * @param token The JWT token to invalidate
  * @returns True if the token was successfully invalidated
  */
-export function invalidateToken(token: string): boolean {
+export async function invalidateToken(token: string): Promise<boolean> {
   try {
     // Decode the token without verification to get expiry
     const decoded = jwt.decode(token) as { exp?: number };
-    
+
     if (decoded && decoded.exp) {
-      // Store the token in the blacklist until its original expiry time
-      const expiryMs = decoded.exp * 1000; // Convert seconds to milliseconds
-      tokenBlacklist.set(token, expiryMs);
+      // Store only the hash, until the token's original expiry time
+      const key = blacklistKey(token);
+      const expiresAt = new Date(decoded.exp * 1000); // Convert seconds to ms
+      await prisma.securityEvent.upsert({
+        where: { kind_key: { kind: BLACKLIST_KIND, key } },
+        create: { kind: BLACKLIST_KIND, key, expiresAt },
+        update: { expiresAt },
+      });
+      // Opportunistic cleanup of expired entries
+      prisma.securityEvent.deleteMany({
+        where: { kind: BLACKLIST_KIND, expiresAt: { lte: new Date() } },
+      }).catch(() => {});
       return true;
     }
-    
+
     return false;
   } catch (error) {
     console.error('Error invalidating token:', error);

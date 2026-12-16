@@ -153,6 +153,7 @@ export interface FeedLogCreate {
   bottleType?: string;
   breastMilkAmount?: number;
   sessionId?: string; // Links breast feeds belonging to the same nursing session
+  pauseDuration?: number | null; // Seconds paused during a breast feed
 }
 
 // Active breastfeed session types
@@ -242,6 +243,7 @@ export interface CaretakerCreate {
   loginId: string;
   name: string;
   type?: string;
+  role?: import('@prisma/client').UserRole;
   inactive?: boolean;
   securityPin: string;
   badgeColor?: string | null;

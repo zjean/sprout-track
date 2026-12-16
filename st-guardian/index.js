@@ -131,10 +131,10 @@ function parseUrl(req) {
 
 function authenticate(req) {
   if (!CONFIG.guardianKey) return false;
-  const url = parseUrl(req);
-  const keyFromQuery = url.searchParams.get('key');
+  // Header only: a key in the query string leaks into access logs, shell
+  // history and browser history.
   const keyFromHeader = req.headers['x-guardian-key'];
-  return keyFromQuery === CONFIG.guardianKey || keyFromHeader === CONFIG.guardianKey;
+  return keyFromHeader === CONFIG.guardianKey;
 }
 
 // =============================================================================
@@ -1401,7 +1401,10 @@ process.on('SIGINT', () => shutdown('SIGINT'));
   // Start health monitor
   startHealthMonitor();
 
-  server.listen(CONFIG.guardianPort, () => {
-    log(`Listening on port ${CONFIG.guardianPort}`);
+  // Loopback only: the guardian is only ever called by the app on the same
+  // host (127.0.0.1), never exposed to the network.
+  // Guardian is the public-facing proxy (3001 -> 3000); set ST_GUARDIAN_HOST=127.0.0.1 to keep it local-only
+  server.listen(CONFIG.guardianPort, process.env.ST_GUARDIAN_HOST || '0.0.0.0', () => {
+    log(`Listening on 127.0.0.1:${CONFIG.guardianPort}`);
   });
 })();

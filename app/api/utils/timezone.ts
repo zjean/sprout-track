@@ -3,7 +3,10 @@
  * These functions handle conversion between UTC and local time for database operations
  */
 
+import fs from 'fs';
 import prisma from '../db';
+import { generateSecurityPin } from './security-pin';
+import { hashPin } from './pin-utils';
 
 /**
  * Get the actual system timezone directly from the OS
@@ -31,7 +34,7 @@ export function getSystemTimezone(): string {
     } else if (process.platform === 'linux') {
       try {
         // Try /etc/timezone first (Debian, Ubuntu)
-        return execSync('cat /etc/timezone').toString().trim();
+        return fs.readFileSync('/etc/timezone', 'utf8').trim();
       } catch (error) {
         try {
           // Try /etc/localtime as a symlink (RHEL, CentOS, Alpine)
@@ -43,7 +46,7 @@ export function getSystemTimezone(): string {
         } catch (innerError) {
           // Try TZ file (Alpine Linux)
           try {
-            return execSync('cat /etc/TZ').toString().trim();
+            return fs.readFileSync('/etc/TZ', 'utf8').trim();
           } catch (tzError) {
             // Fallback to TZ environment variable or Intl API
             if (process.env.TZ) {
@@ -81,6 +84,7 @@ export async function getSettings() {
     settings = await prisma.settings.create({
       data: {
         familyName: 'My Family', // Default family name
+        securityPin: hashPin(generateSecurityPin()),
         defaultBottleUnit: 'OZ',
         defaultSolidsUnit: 'TBSP',
         defaultHeightUnit: 'IN',

@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { extractClientIp } from '../../utils/api-logger';
 import prisma from '../../db';
 import { ApiResponse } from '../../types';
 import { checkIpLockout, recordFailedAttempt, resetFailedAttempts } from '../../utils/ip-lockout';
@@ -15,22 +16,11 @@ interface ForgotPasswordResponse {
 }
 
 function getClientIP(req: NextRequest): string {
-  const forwarded = req.headers.get('x-forwarded-for');
-  const realIp = req.headers.get('x-real-ip');
-  
-  if (forwarded) {
-    return forwarded.split(',')[0].trim();
-  }
-  
-  if (realIp) {
-    return realIp;
-  }
-  
-  return 'unknown';
+  return extractClientIp(req.headers);
 }
 
 function isValidEmail(email: string): boolean {
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const emailRegex = /^[^\s@]+@[^\s@.]+\.[^\s@]+$/;
   return emailRegex.test(email);
 }
 
@@ -45,7 +35,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<F
     const ip = getClientIP(req);
     
     // Check if the IP is locked out
-    const { locked, remainingTime } = checkIpLockout(ip);
+    const { locked, remainingTime } = await checkIpLockout(ip);
     if (locked) {
       return NextResponse.json<ApiResponse<ForgotPasswordResponse>>(
         {
@@ -60,7 +50,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<F
 
     // Validate input
     if (!email) {
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       return NextResponse.json<ApiResponse<ForgotPasswordResponse>>(
         {
           success: false,
@@ -71,7 +61,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<F
     }
 
     if (!isValidEmail(email)) {
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       return NextResponse.json<ApiResponse<ForgotPasswordResponse>>(
         {
           success: false,
@@ -90,7 +80,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<F
     // This prevents email enumeration attacks
     if (!account) {
       // Still record as a failed attempt to prevent abuse
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       
       return NextResponse.json<ApiResponse<ForgotPasswordResponse>>(
         {
@@ -106,7 +96,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<F
 
     // Check if account is verified
     if (!account.verified) {
-      recordFailedAttempt(ip);
+      await recordFailedAttempt(ip);
       return NextResponse.json<ApiResponse<ForgotPasswordResponse>>(
         {
           success: false,
@@ -144,7 +134,7 @@ export async function POST(req: NextRequest): Promise<NextResponse<ApiResponse<F
     }
 
     // Reset failed attempts on successful request
-    resetFailedAttempts(ip);
+    await resetFailedAttempts(ip);
 
     return NextResponse.json<ApiResponse<ForgotPasswordResponse>>(
       {

@@ -145,8 +145,8 @@ docker run -d \
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-- Default PIN: `111222`
-- Default /family-manager admin password: `admin`
+- No default credentials. The first start prints a random family PIN to the container log (`docker logs <container> | grep 'FIRST LOGIN'`).
+- The /family-manager admin password is generated on the first admin login attempt and printed to the same log, once.
 
 The Setup Wizard will guide you through initial configuration on first access.
 
@@ -176,7 +176,7 @@ On first access, the Setup Wizard walks you through:
 2. **Security Setup** -- system-wide PIN or individual caretaker PINs
 3. **Baby Setup** -- name, birth date, feed/diaper warning thresholds
 
-The **Family Manager** at `/family-manager` (default password: `admin`) provides admin controls for domain settings, HTTPS, email, database backups, and push notifications.
+The **Family Manager** at `/family-manager` (password printed once to the server log, see above) provides admin controls for domain settings, HTTPS, email, database backups, and push notifications.
 
 See [Initial Setup](documentation/Admin-Documentation/initial-setup.md) for details.
 

@@ -7,6 +7,7 @@ import { withAuthContext, AuthResult } from '../utils/auth';
 import { checkWritePermission } from '../utils/writeProtection';
 import { isValidFeedTimerTypes } from '@/src/utils/feedTimerConfig';
 import { isValidToddlerMode } from '@/src/utils/toddlerMode';
+import { pickFields } from '../utils/pick-fields';
 import { resolveFamilyScope } from '../utils/family-scope';
 
 async function handlePost(req: NextRequest, authContext: AuthResult) {
@@ -46,7 +47,11 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
 
     const baby = await prisma.baby.create({
       data: {
-        ...body,
+        ...pickFields(body, [
+          'firstName', 'lastName', 'gender', 'inactive',
+          'feedWarningTime', 'diaperWarningTime', 'pumpWarningTime',
+          'feedTimerFrom', 'feedTimerTypes', 'toddlerMode',
+        ]),
         birthDate: toUTC(body.birthDate),
         familyId: targetFamilyId, // Set family ID from trusted context or setup auth
       },
@@ -138,7 +143,11 @@ async function handlePut(req: NextRequest, authContext: AuthResult) {
     const baby = await prisma.baby.update({
       where: { id },
       data: {
-        ...updateData,
+        ...pickFields(updateData, [
+          'firstName', 'lastName', 'gender', 'inactive',
+          'feedWarningTime', 'diaperWarningTime', 'pumpWarningTime',
+          'feedTimerFrom', 'feedTimerTypes', 'toddlerMode',
+        ]),
         birthDate: updateData.birthDate ? toUTC(updateData.birthDate) : existingBaby.birthDate,
       },
     });

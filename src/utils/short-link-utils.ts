@@ -128,12 +128,21 @@ export function bytesToSlug(bytes: Uint8Array): string {
 }
 
 /** Reads the client IP from x-forwarded-for (first hop) or x-real-ip. */
+/**
+ * Client IP from X-Forwarded-For, trusting TRUSTED_PROXY_HOPS reverse proxies
+ * (default 1). Each trusted proxy appends the address it sees, so the client is
+ * the entry that many hops from the right; entries further left are
+ * client-supplied and spoofable. 0 = no proxy: ignore XFF (it is fully
+ * client-controlled then) and use x-real-ip.
+ */
 export function getClientIp(headers: Headers): string | null {
+  const hops = Number(process.env.TRUSTED_PROXY_HOPS ?? 1);
   const forwardedFor = headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    const first = forwardedFor.split(',')[0]?.trim();
-    if (first) {
-      return first;
+  if (forwardedFor && hops > 0) {
+    const entries = forwardedFor.split(',').map((s) => s.trim()).filter(Boolean);
+    const client = entries[Math.max(entries.length - hops, 0)];
+    if (client) {
+      return client;
     }
   }
   return headers.get('x-real-ip');
