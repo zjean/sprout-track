@@ -7,7 +7,7 @@ A custom calendar component with styled appearance that follows the project's de
 - Month navigation with previous/next buttons
 - **Page-based month and year selection** - No dropdown overlays that can be clipped by containers
 - Date selection with customizable callbacks
-- Date range selection with visual indicators
+- Date range selection with visual indicators (clicking the start day again selects that single day)
 - Support for disabled dates
 - Highlighting of today's date
 - Responsive design with different size variants
