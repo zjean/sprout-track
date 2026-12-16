@@ -27,6 +27,7 @@ Goal: stay as close to upstream as possible, so syncing never conflicts.
 | `.github/workflows/fork-image.yml` | Build and push image to GHCR on release |
 | `.github/workflows/fork-sync.yml` | Weekly check for new upstream releases |
 | `.claude/skills/sync-upstream/SKILL.md` | Claude Code skill that does the merge |
+| `scripts/fork-check-t-keys.js` | Lists `t('...')` keys used in code but missing from `en.json` |
 
 ## One-way doors
 
