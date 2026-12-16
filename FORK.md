@@ -10,6 +10,8 @@ Goal: stay as close to upstream as possible, so syncing never conflicts.
 3. Every carried patch gets a row in the ledger below. Remove the row once upstream has it.
 4. Sync with **merge**, never rebase or force-push `main`. Release tags must stay valid.
 5. Upstream's `docker-image.yml` stays byte-identical and is disabled in this repo (`gh workflow disable docker-image.yml`).
+6. Upstream takes contributions on its current **release-candidate branch** (e.g. `oct-2026-rc2`), not `main`. Branch from it and open upstream PRs against it. Find it with `gh api repos/Oak-and-Sprout/sprout-track/branches -q '.[].name' | grep -- '-rc'`.
+7. Open upstream PRs from other forks can be carried before upstream merges them: `git fetch upstream pull/<n>/head:pr-<n>` and merge. One ledger row per PR.
 
 ## Flow
 
@@ -33,3 +35,12 @@ Commits to upstream files that upstream does not have yet.
 | Commit | Files | Why | Upstream PR | Status |
 |---|---|---|---|---|
 | `2297ddf6` | `src/localization/translations/nl.json` | 4 Dutch strings still in English | [#326](https://github.com/Oak-and-Sprout/sprout-track/pull/326) | carried |
+| `40b6a726` | see PR | fix(deploy): install dependencies with npm ci in setup.sh and update.sh | [#318](https://github.com/Oak-and-Sprout/sprout-track/pull/318) | carried |
+| `c8e81780` | see PR | feat(deploy): optional retention for backup.sh's project backups | [#319](https://github.com/Oak-and-Sprout/sprout-track/pull/319) | carried |
+| `4ed89135` | see PR | fix(notifications): stop logging every idle cron run | [#320](https://github.com/Oak-and-Sprout/sprout-track/pull/320) | carried |
+| `3ef7d10f` | see PR | fix(auth): don't log expired access tokens as errors | [#321](https://github.com/Oak-and-Sprout/sprout-track/pull/321) | carried |
+| `c92dcda2` | see PR | feat(notifications): add a pump timer notification | [#322](https://github.com/Oak-and-Sprout/sprout-track/pull/322) | carried |
+| `e94fadaf` | see PR | feat(baby): add a per-baby Toddler Mode that hides infant tiles | [#323](https://github.com/Oak-and-Sprout/sprout-track/pull/323) | carried |
+| `97b4aaa1` | see PR | feat(potty): add a potty log for potty training and EC | [#324](https://github.com/Oak-and-Sprout/sprout-track/pull/324) | carried |
+| `b08291f8` | see PR | feat(feeds): link a bottle top-up to its nursing session | [#325](https://github.com/Oak-and-Sprout/sprout-track/pull/325) | carried |
+| `06a4cfd5` | see branch | Unreleased upstream `oct-2026-rc2` (week-start setting), base of the PRs above | in `oct-2026-rc2` | carried |
