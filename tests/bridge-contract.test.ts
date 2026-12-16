@@ -48,16 +48,19 @@ describe('vendored bridge contract', () => {
     // Drift guard: if this fails, re-copy from mobile-app-v1/shared/bridge-contract.ts.
     // Uses node fs because vitest runs in node environment.
     const fs = require('node:fs') as typeof import('node:fs');
-    if (!fs.existsSync('/Users/johnoverton/Development/mobile-app-v1/shared/bridge-contract.ts')) return;
+    // Mobile repo checked out beside web/ (or beside worktrees/) in the fork layout; upstream author's path last.
+    const sourcePath = [
+      '../mobile/shared/bridge-contract.ts',
+      '../../mobile/shared/bridge-contract.ts',
+      '/Users/johnoverton/Development/mobile-app-v1/shared/bridge-contract.ts',
+    ].find((p) => fs.existsSync(p));
+    if (!sourcePath) return;
     const vendored = fs
       .readFileSync('src/utils/bridge-contract.ts', 'utf8')
       .split('\n')
       .slice(2)
       .join('\n');
-    const source = fs.readFileSync(
-      '/Users/johnoverton/Development/mobile-app-v1/shared/bridge-contract.ts',
-      'utf8'
-    );
+    const source = fs.readFileSync(sourcePath, 'utf8');
     expect(vendored).toBe(source);
   });
 });
