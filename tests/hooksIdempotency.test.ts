@@ -54,6 +54,28 @@ describe('withIdempotency', () => {
     expect((await withIdempotency('k1', 'abc', run)).status).toBe(200);
   });
 
+  it('treats an empty key as absent', async () => {
+    const run = ok();
+    await withIdempotency('k1', '  ', run);
+    await withIdempotency('k1', '  ', run);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
+  it('after a failed first run, waiters elect one new owner and the result is cached', async () => {
+    let release!: () => void;
+    const gate = new Promise<void>((r) => (release = r));
+    const run = vi.fn()
+      .mockImplementationOnce(async () => { await gate; return NextResponse.json({ success: false }, { status: 500 }); })
+      .mockImplementation(async () => NextResponse.json({ success: true }));
+    const calls = [1, 2, 3].map(() => withIdempotency('k1', 'abc', run));
+    release();
+    const results = await Promise.all(calls);
+    expect(results.map((r) => r.status)).toEqual([500, 200, 200]);
+    expect(run).toHaveBeenCalledTimes(2);
+    await withIdempotency('k1', 'abc', run);
+    expect(run).toHaveBeenCalledTimes(2);
+  });
+
   it('rejects keys longer than 128 chars', async () => {
     const run = ok();
     const res = await withIdempotency('k1', 'x'.repeat(129), run);

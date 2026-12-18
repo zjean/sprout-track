@@ -25,7 +25,7 @@ export async function withIdempotency(
   idempotencyKey: string | null,
   run: () => Promise<NextResponse>
 ): Promise<NextResponse> {
-  if (idempotencyKey === null) return run();
+  if (idempotencyKey === null || idempotencyKey.trim() === '') return run();
   if (idempotencyKey.length > MAX_KEY_LENGTH) {
     return hookError('INVALID_IDEMPOTENCY_KEY', `Idempotency-Key must be at most ${MAX_KEY_LENGTH} characters`, 400);
   }
@@ -34,7 +34,7 @@ export async function withIdempotency(
   const hit = cache.get(k);
   if (hit && hit.expires > Date.now()) {
     const snap = await hit.snapshot.catch(() => null);
-    return snap ? replay(snap) : run();
+    return snap ? replay(snap) : withIdempotency(keyId, idempotencyKey, run);
   }
 
   if (cache.size >= MAX_ENTRIES) cache.delete(cache.keys().next().value!);
