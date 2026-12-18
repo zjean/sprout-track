@@ -70,3 +70,4 @@ Commits to upstream files that upstream does not have yet.
 | `605477b4` | BabyQuickInfo, BabyQuickStats, BabySelector, Reports, translations | baby name in a {name} template instead of concatenated in front of a fragment key | none yet | carried |
 | `069966cc` | nl translations | Dutch in sentence case, u instead of je | none (fork only) | carried |
 | see branch | `app/api/hooks/v1/babies/[babyId]/activities/route.ts` (+ new `idempotency.ts`) | `Idempotency-Key` on the hooks activity POST so widget retries do not double-log | to open | carried |
+| see branch | `app/api/hooks/v1/babies/[babyId]/status/route.ts`, `app/api/hooks/v1/babies/[babyId]/measurements/latest/route.ts`, webhook-api.md | `lastActivities.feed.side` on the hooks status endpoint (next breast side) and `time` (full ISO) on `measurements/latest` (hour of last temperature) | to open | carried |

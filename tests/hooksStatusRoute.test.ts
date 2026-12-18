@@ -94,3 +94,21 @@ describe('hooks status route — nextDoses (#298)', () => {
     }]);
   });
 });
+
+describe('hooks status route — breast side (next side)', () => {
+  it('reports the side of the last feed', async () => {
+    mocks.prisma.feedLog.findFirst.mockResolvedValue({ id: 'feed-1', time: new Date(Date.now() - 60000), type: 'BREAST', side: 'LEFT', amount: null, unitAbbr: null, bottleType: null, unit: null, caretaker: null });
+
+    const payload = await (await GET(getRequest() as any, routeContext)).json();
+
+    expect(payload.data.lastActivities.feed.side).toBe('LEFT');
+  });
+
+  it('reports null side for a bottle feed', async () => {
+    mocks.prisma.feedLog.findFirst.mockResolvedValue({ id: 'feed-2', time: new Date(Date.now() - 60000), type: 'BOTTLE', side: null, amount: 4, unitAbbr: 'OZ', bottleType: 'Formula', unit: null, caretaker: null });
+
+    const payload = await (await GET(getRequest() as any, routeContext)).json();
+
+    expect(payload.data.lastActivities.feed.side).toBeNull();
+  });
+});

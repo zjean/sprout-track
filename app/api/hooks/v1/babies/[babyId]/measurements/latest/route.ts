@@ -28,6 +28,7 @@ async function handleGet(req: NextRequest, ctx: ApiKeyContext, routeContext: any
         measurements[type] = {
           value: m.value,
           unit: m.unit,
+          time: m.date.toISOString(),
           date: m.date.toISOString().split('T')[0],
           daysAgo,
         };
