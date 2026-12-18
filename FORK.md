@@ -28,6 +28,7 @@ Goal: stay as close to upstream as possible, so syncing never conflicts.
 | `.github/workflows/fork-sync.yml` | Weekly check for new upstream releases |
 | `.claude/skills/sync-upstream/SKILL.md` | Claude Code skill that does the merge |
 | `scripts/fork-check-t-keys.js` | Lists `t('...')` keys used in code but missing from `en.json` |
+| `app/api/device-keys/route.ts` | Any caretaker mints a read+write API key for their device widget |
 
 ## One-way doors
 
