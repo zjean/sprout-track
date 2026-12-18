@@ -70,12 +70,13 @@ const routeContext = {
   params: Promise.resolve({ babyId: 'baby-1' }),
 };
 
-function postRequest(body: unknown) {
+function postRequest(body: unknown, extraHeaders: Record<string, string> = {}) {
   return new Request('http://localhost/api/hooks/v1/babies/baby-1/activities', {
     method: 'POST',
     headers: {
       authorization: 'Bearer st_live_test',
       'content-type': 'application/json',
+      ...extraHeaders,
     },
     body: JSON.stringify(body),
   });
@@ -163,6 +164,18 @@ describe('hooks activities POST route', () => {
 
       expect(response.status).toBe(200);
       expect(payload.success).toBe(true);
+    });
+
+    it('creates one diaper for two POSTs with the same Idempotency-Key', async () => {
+      mocks.prisma.diaperLog.create.mockResolvedValue({ id: 'diaper-idem', time: new Date('2026-07-20T10:00:00Z'), blowout: false, creamApplied: false });
+      const send = () => POST(postRequest({ type: 'diaper', diaperType: 'WET' }, { 'Idempotency-Key': 'tap-1' }) as any, routeContext);
+
+      const first = await send();
+      const second = await send();
+
+      expect(mocks.prisma.diaperLog.create).toHaveBeenCalledTimes(1);
+      expect(second.headers.get('Idempotent-Replayed')).toBe('true');
+      expect((await json(second)).data).toEqual((await json(first)).data);
     });
 
     it('accepts a DRY diaper change', async () => {
