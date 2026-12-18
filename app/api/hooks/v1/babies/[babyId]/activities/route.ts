@@ -6,7 +6,6 @@ import { hookSuccess, hookError } from '../../../response';
 import { formatFoodDetails, loadFoodCatalog } from '../../../food';
 import { ACTIVITY_TYPES as VALID_TYPES, ActivityType, buildOrderBy, buildRangeWhere, paginate, parsePageParams } from '../../../pagination';
 import { createHookActivity } from '../../../create-activity';
-import { withIdempotency } from '../../../idempotency';
 
 async function handleGet(req: NextRequest, ctx: ApiKeyContext, routeContext: any) {
   const rl = await checkRateLimit(ctx.keyId, 'GET');
@@ -271,12 +270,10 @@ async function handlePost(req: NextRequest, ctx: ApiKeyContext, routeContext: an
     return hookError('INVALID_JSON', 'Request body must be valid JSON', 400, rl.headers);
   }
 
-  return withIdempotency(ctx.keyId, req.headers.get('Idempotency-Key'), async () => {
-    const result = await createHookActivity(body, { familyId: ctx.familyId, babyId }, { notify: true, allowTimers: true });
-    return result.ok
-      ? hookSuccess(result.data, { familyId: ctx.familyId, babyId }, rl.headers)
-      : hookError(result.code, result.message, result.status, rl.headers);
-  });
+  const result = await createHookActivity(body, { familyId: ctx.familyId, babyId }, { notify: true, allowTimers: true });
+  return result.ok
+    ? hookSuccess(result.data, { familyId: ctx.familyId, babyId }, rl.headers)
+    : hookError(result.code, result.message, result.status, rl.headers);
 }
 
 export const GET = withApiKeyAuth(handleGet, 'read');
