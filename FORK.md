@@ -42,6 +42,7 @@ Commits to upstream files that upstream does not have yet.
 | Commit | Files | Why | Upstream PR | Status |
 |---|---|---|---|---|
 | `2297ddf6` | `src/localization/translations/nl.json` | 4 Dutch strings still in English | [#326](https://github.com/Oak-and-Sprout/sprout-track/pull/326) | carried |
+| see branch | `documentation/Admin-Documentation/webhook-api.md` | document widget device keys (30-day expiry, revoke on caretaker deactivation) | none (fork only) | carried |
 | `40b6a726` | see PR | fix(deploy): install dependencies with npm ci in setup.sh and update.sh | [#318](https://github.com/Oak-and-Sprout/sprout-track/pull/318) | carried |
 | `c8e81780` | see PR | feat(deploy): optional retention for backup.sh's project backups | [#319](https://github.com/Oak-and-Sprout/sprout-track/pull/319) | carried |
 | `4ed89135` | see PR | fix(notifications): stop logging every idle cron run | [#320](https://github.com/Oak-and-Sprout/sprout-track/pull/320) | carried |

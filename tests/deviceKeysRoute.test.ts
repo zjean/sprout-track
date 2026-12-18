@@ -66,6 +66,15 @@ describe('POST /api/device-keys', () => {
     );
   });
 
+  it('expires the minted key after 30 days', async () => {
+    const before = Date.now();
+    await POST(req({ deviceName: 'Pixel 9' }));
+    const at = mocks.prisma.apiKey.create.mock.calls[0][0].data.expiresAt.getTime();
+    const ms = 30 * 24 * 60 * 60 * 1000;
+    expect(at).toBeGreaterThanOrEqual(before + ms);
+    expect(at).toBeLessThanOrEqual(Date.now() + ms);
+  });
+
   it('revokes earlier live keys with the same name before minting', async () => {
     await POST(req({ deviceName: 'Pixel 9' }));
     expect(mocks.prisma.apiKey.updateMany).toHaveBeenCalledWith({

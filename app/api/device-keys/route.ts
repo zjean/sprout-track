@@ -8,6 +8,9 @@ import { checkWritePermission } from '../utils/writeProtection';
 // Fork-only: lets any caretaker mint a read+write API key for their own device's widget.
 // The admin-only POST /api/api-keys stays untouched.
 
+// The widget is re-minted at the next app login, so a lost phone's key dies on its own.
+const KEY_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
 type DeviceKeyData = {
   key: string;
   caretakerName: string | null;
@@ -62,6 +65,7 @@ async function handlePost(req: NextRequest, authContext: AuthResult) {
           familyId,
           babyId: null,
           scopes: JSON.stringify(['read', 'write']),
+          expiresAt: new Date(Date.now() + KEY_TTL_MS),
         },
       }),
     ]);

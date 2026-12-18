@@ -31,6 +31,8 @@ Each key:
 - Can have an optional **expiration date**
 - Can be **revoked** at any time
 
+Keys minted by the mobile app's home-screen widget are named `Widget · {caretaker} · {device}`. They expire after 30 days and are re-minted at the next app login. When you deactivate a caretaker, revoke their Widget keys under **Settings > Admin > Integrations**.
+
 ### Key Format
 
 ```
