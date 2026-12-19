@@ -31,6 +31,8 @@ Each key:
 - Can have an optional **expiration date**
 - Can be **revoked** at any time
 
+Keys minted by the mobile app's home-screen widget are named `Widget · {caretaker} · {device}`. They expire after 30 days and are re-minted at the next app login. When you deactivate a caretaker, revoke their Widget keys under **Settings > Admin > Integrations**.
+
 ### Key Format
 
 ```
@@ -199,6 +201,7 @@ curl -s \
         "amount": 4,
         "unitAbbr": "OZ",
         "bottleType": "formula",
+        "side": null,
         "caretakerName": "Mom"
       },
       "diaper": { "time": "...", "minutesAgo": 45, "type": "WET" },
@@ -249,7 +252,7 @@ curl -s \
 }
 ```
 
-Each `lastActivities` field reflects the most recent record of that type (regardless of date) and is `null` if no record exists.
+Each `lastActivities` field reflects the most recent record of that type (regardless of date) and is `null` if no record exists. `lastActivities.feed.side` is the nursing side (`LEFT` or `RIGHT`) of the last feed, or `null` for a bottle or solids feed. Use it to pick the next side (the opposite of the last one).
 
 `nextDoses` lists, for each medicine with a `doseMinTime` that has been given to this baby, the last dose and when the next dose is allowed. `minutesRemaining` rounds up and is `0` once the next dose is allowed. Medicines without an interval or without a logged dose for this baby are omitted, and so are supplements (as in the app's Active Doses tab).
 
@@ -849,6 +852,8 @@ The response includes `activityType`, `id`, `babyId`, `time` when applicable, an
 
 Returns the most recent measurement of each type.
 
+`time` is the full ISO timestamp of the measurement (use it for the hour of a temperature); `date` is the same moment as `YYYY-MM-DD`.
+
 ```bash
 curl -s \
   -H "Authorization: Bearer st_live_YOUR_KEY" \
@@ -861,10 +866,10 @@ curl -s \
 {
   "data": {
     "measurements": {
-      "WEIGHT": { "value": 18.5, "unit": "LB", "date": "2026-03-10", "daysAgo": 2 },
-      "HEIGHT": { "value": 27.5, "unit": "IN", "date": "2026-03-01", "daysAgo": 11 },
+      "WEIGHT": { "value": 18.5, "unit": "LB", "time": "2026-03-10T00:00:00.000Z", "date": "2026-03-10", "daysAgo": 2 },
+      "HEIGHT": { "value": 27.5, "unit": "IN", "time": "2026-03-01T00:00:00.000Z", "date": "2026-03-01", "daysAgo": 11 },
       "HEAD_CIRCUMFERENCE": null,
-      "TEMPERATURE": { "value": 98.6, "unit": "°F", "date": "2026-03-12", "daysAgo": 0 }
+      "TEMPERATURE": { "value": 98.6, "unit": "°F", "time": "2026-03-12T03:12:00.000Z", "date": "2026-03-12", "daysAgo": 0 }
     }
   }
 }

@@ -28,6 +28,7 @@ Goal: stay as close to upstream as possible, so syncing never conflicts.
 | `.github/workflows/fork-sync.yml` | Weekly check for new upstream releases |
 | `.claude/skills/sync-upstream/SKILL.md` | Claude Code skill that does the merge |
 | `scripts/fork-check-t-keys.js` | Lists `t('...')` keys used in code but missing from `en.json` |
+| `app/api/device-keys/route.ts` | Any caretaker mints a read+write API key for their device widget |
 
 ## One-way doors
 
@@ -41,6 +42,7 @@ Commits to upstream files that upstream does not have yet.
 | Commit | Files | Why | Upstream PR | Status |
 |---|---|---|---|---|
 | `2297ddf6` | `src/localization/translations/nl.json` | 4 Dutch strings still in English | [#326](https://github.com/Oak-and-Sprout/sprout-track/pull/326) | carried |
+| see branch | `documentation/Admin-Documentation/webhook-api.md` | document widget device keys (30-day expiry, revoke on caretaker deactivation) | none (fork only) | carried |
 | `40b6a726` | see PR | fix(deploy): install dependencies with npm ci in setup.sh and update.sh | [#318](https://github.com/Oak-and-Sprout/sprout-track/pull/318) | carried |
 | `c8e81780` | see PR | feat(deploy): optional retention for backup.sh's project backups | [#319](https://github.com/Oak-and-Sprout/sprout-track/pull/319) | carried |
 | `4ed89135` | see PR | fix(notifications): stop logging every idle cron run | [#320](https://github.com/Oak-and-Sprout/sprout-track/pull/320) | carried |
@@ -68,3 +70,4 @@ Commits to upstream files that upstream does not have yet.
 | `35601ab7` | FullLogFilter, translations | 6 months and 1 year quick ranges on the full log page | none (fork only) | carried |
 | `605477b4` | BabyQuickInfo, BabyQuickStats, BabySelector, Reports, translations | baby name in a {name} template instead of concatenated in front of a fragment key | none yet | carried |
 | `069966cc` | nl translations | Dutch in sentence case, u instead of je | none (fork only) | carried |
+| see branch | `app/api/hooks/v1/babies/[babyId]/status/route.ts`, `app/api/hooks/v1/babies/[babyId]/measurements/latest/route.ts`, webhook-api.md | `lastActivities.feed.side` on the hooks status endpoint (next breast side) and `time` (full ISO) on `measurements/latest` (hour of last temperature) | to open | carried |

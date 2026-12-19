@@ -157,6 +157,7 @@ async function handleGet(req: NextRequest, ctx: ApiKeyContext, routeContext: any
       amount: lastFeed.amount,
       unitAbbr: lastFeed.unit?.unitAbbr || lastFeed.unitAbbr || null,
       bottleType: lastFeed.bottleType,
+      side: lastFeed.side ?? null,
       caretakerName: lastFeed.caretaker?.name || null,
     } : null,
     diaper: lastDiaper ? {
